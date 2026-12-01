@@ -1,0 +1,4 @@
+// Build settings of the app in every configuration. Local.xcconfig (not committed) may set VOXNEXUS_MT_MODEL to
+// bundle a model, see the README.
+VOXNEXUS_MT_MODEL =
+#include? "../Local.xcconfig"

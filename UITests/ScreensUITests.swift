@@ -1,0 +1,202 @@
+import XCTest
+
+/// The screens against the app's fake engine (VNMT_UI_TEST, debug builds), like the Android app's ScreensTest.
+/// Screenshots are attached to the test results; CI exports them.
+final class ScreensUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    // MARK: home
+
+    @MainActor
+    func testTranslatesCopiesAndSwaps() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        XCTAssertTrue(element(app, "vnmt.from").label.contains(simplified))
+        XCTAssertFalse(element(app, "vnmt.translate").isEnabled)
+        element(app, "vnmt.swap").tap()
+        type(app, meeting)
+        XCTAssertTrue(element(app, "vnmt.translate").isEnabled)
+        element(app, "vnmt.translate").tap()
+        waitFor(app, "vnmt.output", label: "\u{4f1a}\u{8bae}\u{5df2}")
+        waitFor(app, "vnmt.stats", label: "encode 26")
+        waitFor(app, "vnmt.status", label: "Ready")
+        screenshot(app, "home-light")
+        element(app, "vnmt.copy").tap()
+        XCTAssertTrue(app.staticTexts["Translation copied"].waitForExistence(timeout: 5))
+        element(app, "vnmt.swap").tap()
+        XCTAssertTrue((element(app, "vnmt.input").value as? String ?? "").contains("\u{4f1a}\u{8bae}\u{5df2}"))
+        XCTAssertFalse(element(app, "vnmt.output").exists)
+    }
+
+    @MainActor
+    func testRunningOffersStopAndLocksThePair() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        type(app, "a slow translation")
+        element(app, "vnmt.translate").tap()
+        waitFor(app, "vnmt.translate", label: "Stop")
+        waitFor(app, "vnmt.status", label: "Translating")
+        XCTAssertFalse(element(app, "vnmt.swap").isEnabled)
+        XCTAssertFalse(element(app, "vnmt.clear").isEnabled)
+        element(app, "vnmt.translate").tap()
+        waitFor(app, "vnmt.stats", label: "Stopped")
+        waitFor(app, "vnmt.translate", label: "Translate")
+        XCTAssertTrue(element(app, "vnmt.swap").isEnabled)
+    }
+
+    @MainActor
+    func testAFailedLineKeepsTheLinesBefore() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        type(app, "first line\nplease fail")
+        element(app, "vnmt.translate").tap()
+        waitFor(app, "vnmt.error", label: "Translation failed (inference failed: boom).")
+        XCTAssertTrue(element(app, "vnmt.output").label.contains("FIRST LINE"))
+        XCTAssertFalse(element(app, "vnmt.stats").exists)
+    }
+
+    @MainActor
+    func testWithoutAModelTheAppOffersAnImport() {
+        let app = launch("noModel")
+        waitFor(app, "vnmt.status", label: "No model")
+        XCTAssertFalse(element(app, "vnmt.translate").isEnabled)
+        XCTAssertFalse(element(app, "vnmt.swap").isEnabled)
+        XCTAssertTrue(element(app, "vnmt.modelLink").label.contains("Download it from Hugging Face"))
+        XCTAssertTrue(element(app, "vnmt.import").isHittable)
+        screenshot(app, "no-model")
+    }
+
+    @MainActor
+    func testAFailedModelOffersRetryAndImport() {
+        let app = launch("failed")
+        waitFor(app, "vnmt.status", label: "Error")
+        XCTAssertTrue(element(app, "vnmt.error").label.contains("The engine does not support this model"))
+        XCTAssertTrue(element(app, "vnmt.import").exists)
+        element(app, "vnmt.retry").tap()
+        waitFor(app, "vnmt.status", label: "Error")
+    }
+
+    @MainActor
+    func testSimplifiedChineseUi() {
+        let app = launch(language: "zh-Hans", locale: "zh_CN")
+        waitFor(app, "vnmt.status", label: "\u{5c31}\u{7eea}")
+        XCTAssertEqual("\u{7ffb}\u{8bd1}", element(app, "vnmt.translate").label)
+        XCTAssertTrue(app.staticTexts["\u{539f}\u{6587} \u{b7} \u{7b80}\u{4f53}\u{4e2d}\u{6587}"].exists)
+        screenshot(app, "home-zh-Hans")
+    }
+
+    @MainActor
+    func testTraditionalChineseUi() {
+        let app = launch(language: "zh-Hant", locale: "zh_TW")
+        waitFor(app, "vnmt.status", label: "\u{5c31}\u{7dd2}")
+        XCTAssertEqual("\u{7ffb}\u{8b6f}", element(app, "vnmt.translate").label)
+        // the card shows the endonym, the labels the name in the UI language
+        XCTAssertTrue(element(app, "vnmt.from").label.contains(simplified))
+        XCTAssertTrue(app.staticTexts["\u{539f}\u{6587} \u{b7} \u{7c21}\u{9ad4}\u{4e2d}\u{6587}"].exists)
+    }
+
+    @MainActor
+    func testDarkTheme() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.theme").tap()
+        XCTAssertEqual("Light theme", element(app, "vnmt.theme").label)
+        element(app, "vnmt.swap").tap()
+        type(app, "Good morning, everyone.")
+        element(app, "vnmt.translate").tap()
+        waitFor(app, "vnmt.stats", label: "tok/s")
+        screenshot(app, "home-dark")
+    }
+
+    // MARK: other pages
+
+    @MainActor
+    func testPickerSearchesAndPicks() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.to").tap()
+        let search = element(app, "vnmt.search")
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["33 LANGUAGES"].exists)
+        screenshot(app, "languages")
+        search.tap()
+        search.typeText("japan")
+        XCTAssertTrue(element(app, "vnmt.lang.ja").waitForExistence(timeout: 5))
+        XCTAssertFalse(element(app, "vnmt.lang.de").exists)
+        element(app, "vnmt.lang.ja").tap()
+        waitFor(app, "vnmt.to", label: "\u{65e5}\u{672c}\u{8a9e}")
+    }
+
+    @MainActor
+    func testAboutShowsPrivacyTermsAndLicenses() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.about").tap()
+        waitFor(app, "vnmt.privacy", label: "Everything stays on this phone")
+        let model = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@",
+                                                                          "VoxNexus-MT-0.6B-Q4_0.gguf"))
+        XCTAssertTrue(model.firstMatch.exists)
+        XCTAssertTrue(element(app, "vnmt.modelLicense").label.contains("VoxNexus MT Community License 1.0"))
+        screenshot(app, "about")
+        element(app, "vnmt.licenses").tap()
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "VoxNexus MT for iOS")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.tap()
+        let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Permission is hereby granted"))
+        XCTAssertTrue(text.firstMatch.waitForExistence(timeout: 5))
+        screenshot(app, "licenses")
+        element(app, "vnmt.back").tap()
+        XCTAssertTrue(element(app, "vnmt.privacy").waitForExistence(timeout: 5))
+        element(app, "vnmt.back").tap()
+        XCTAssertTrue(element(app, "vnmt.translate").waitForExistence(timeout: 5))
+    }
+
+    // MARK: helpers
+
+    private let simplified = "\u{7b80}\u{4f53}\u{4e2d}\u{6587}"
+    private let meeting = "The meeting has been moved to Thursday afternoon because the client's flight was delayed."
+
+    @MainActor
+    private func launch(_ mode: String = "ready", language: String = "en", locale: String = "en_US") -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["VNMT_UI_TEST"] = mode
+        app.launchArguments += ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    @MainActor
+    private func type(_ app: XCUIApplication, _ text: String) {
+        let input = element(app, "vnmt.input")
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText(text)
+    }
+
+    /// Waits until the element exists and its label contains `label`.
+    @MainActor
+    private func waitFor(_ app: XCUIApplication, _ id: String, label: String, timeout: TimeInterval = 15,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        let e = element(app, id)
+        let found = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND label CONTAINS %@", label), object: e)
+        if XCTWaiter().wait(for: [found], timeout: timeout) != .completed {
+            XCTFail("\(id): \"\(e.exists ? e.label : "missing")\" does not contain \"\(label)\"", file: file, line: line)
+        }
+    }
+
+    @MainActor
+    private func screenshot(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

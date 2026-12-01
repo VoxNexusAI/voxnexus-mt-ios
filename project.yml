@@ -1,0 +1,94 @@
+# XcodeGen spec of the app (`xcodegen generate` writes VoxNexusMT.xcodeproj). Before the first build:
+# scripts/build-engine.sh (Engine/build/VoxNexusMT.xcframework).
+name: VoxNexusMT
+options:
+  bundleIdPrefix: ai.voxnexus
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: NO
+    DEAD_CODE_STRIPPING: YES
+packages:
+  VoxNexusMT:
+    path: Core
+targets:
+  VoxNexusMT:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+      - path: Core/Sources/VoxNexusMTEngine
+      - path: App/Resources
+      - path: App/Assets.xcassets
+      - path: App/PrivacyInfo.xcprivacy
+      - path: App/Info.plist
+        buildPhase: none
+    dependencies:
+      - package: VoxNexusMT
+        product: VoxNexusMTCore
+      - framework: Engine/build/VoxNexusMT.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: VoxNexusMT
+        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt.demo
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: VoxNexus MT
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+      configs:
+        Debug:
+          # Documents/model.gguf can be copied in with Finder (see ModelStore)
+          INFOPLIST_KEY_UIFileSharingEnabled: YES
+          INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+    postBuildScripts:
+      - name: Copy license texts
+        script: '"$SRCROOT/scripts/copy-licenses.sh"'
+        basedOnDependencyAnalysis: false
+      - name: Bundle the model
+        script: '"$SRCROOT/scripts/bundle-model.sh"'
+        basedOnDependencyAnalysis: false
+  VoxNexusMTUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: VoxNexusMT
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt.demo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: VoxNexusMT
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  VoxNexusMT:
+    build:
+      targets:
+        VoxNexusMT: all
+        VoxNexusMTUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - VoxNexusMTUITests
+    archive:
+      config: Release
