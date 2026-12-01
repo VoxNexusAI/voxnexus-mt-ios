@@ -6,6 +6,7 @@ on:
   pull_request:
   push:
     branches: [main, dev]
+    paths-ignore: ["**.md", "docs/**"]
 permissions:
   contents: read
 concurrency:
@@ -24,7 +25,7 @@ jobs:
           python3 -m venv /tmp/venv
           /tmp/venv/bin/pip install -q flake8 -r tools/brand/requirements.txt
       - name: flake8
-        run: /tmp/venv/bin/flake8 tools/
+        run: /tmp/venv/bin/flake8 tools/ scripts/
       - name: Title font covers every UI string
         run: /tmp/venv/bin/python tools/brand/make_brand.py --check
       - name: ASCII only in code and docs
@@ -66,9 +67,13 @@ jobs:
       - name: App and UI tests (simulator)
         run: |
           set -o pipefail
-          xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT \
-              -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
-              -resultBundlePath build/TestResults.xcresult | tail -n 200
+          # a fixed status bar for the screenshots
+          udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "iPhone 17")
+          xcrun simctl boot "$udid" || true
+          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 \
+              --cellularBars 4 --wifiBars 3
+          xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination "id=$udid" \
+              -parallel-testing-enabled NO -resultBundlePath build/TestResults.xcresult | tail -n 200
       - name: Release build for devices (unsigned)
         run: |
           set -o pipefail

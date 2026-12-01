@@ -78,7 +78,8 @@ private struct LanguageRow: View {
         let local = Languages.localName(code, ui: ui)
         Button(action: action) {
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
+                // spaced: scripts such as Burmese reach above and below the line of the system font
+                VStack(alignment: .leading, spacing: 4) {
                     Text(Languages.nativeName(code))
                         .voxStyle(.language)
                         .foregroundStyle(selected ? c.primaryText : c.ink)

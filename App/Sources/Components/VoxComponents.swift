@@ -3,9 +3,17 @@ import VoxNexusMTCore
 
 /// Localized strings of Localizable.xcstrings, looked up by key like the Android string resources.
 enum L {
+    /// The string in the UI language; strings that are not translated (the wordmark, the Gemma notice) only exist in
+    /// English and are taken from there.
     static func s(_ key: String) -> String {
-        Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+        let value = Bundle.main.localizedString(forKey: key, value: missing, table: nil)
+        if value != missing { return value }
+        return english.localizedString(forKey: key, value: key, table: nil)
     }
+
+    private static let missing = "\u{0}"
+    private static let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
+        ?? Bundle.main
 
     static func s(_ key: String, _ args: String...) -> String {
         Template.fill(s(key), args)

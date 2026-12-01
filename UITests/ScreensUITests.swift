@@ -84,7 +84,13 @@ final class ScreensUITests: XCTestCase {
         waitFor(app, "vnmt.status", label: "\u{5c31}\u{7eea}")
         XCTAssertEqual("\u{7ffb}\u{8bd1}", element(app, "vnmt.translate").label)
         XCTAssertTrue(app.staticTexts["\u{539f}\u{6587} \u{b7} \u{7b80}\u{4f53}\u{4e2d}\u{6587}"].exists)
+        // strings that are not translated come from English
+        XCTAssertEqual("VoxNexus MT", element(app, "vnmt.logo").label)
         screenshot(app, "home-zh-Hans")
+        element(app, "vnmt.about").tap()
+        let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@",
+                                                                           "Gemma is provided under"))
+        XCTAssertTrue(notice.firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor
