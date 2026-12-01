@@ -1,0 +1,5 @@
+module CVoxNexusMT [system] {
+    header "shim.h"
+    link "voxnexus-mt"
+    export *
+}

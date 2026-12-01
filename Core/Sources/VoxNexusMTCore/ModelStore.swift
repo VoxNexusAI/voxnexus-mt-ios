@@ -1,0 +1,220 @@
+import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+
+/// A model file ready to be loaded.
+public struct PreparedModel: Equatable, Sendable {
+    public enum Source: String, Sendable { case imported, bundled, pushed }
+
+    public var url: URL
+    public var name: String
+    public var sizeBytes: Int64
+    public var source: Source
+    /// Time spent copying the model into private storage, 0 when it was already in place.
+    public var copyMs: Int64
+
+    public init(url: URL, name: String, sizeBytes: Int64, source: Source, copyMs: Int64) {
+        self.url = url
+        self.name = name
+        self.sizeBytes = sizeBytes
+        self.source = source
+        self.copyMs = copyMs
+    }
+}
+
+/// Why no model could be prepared; the UI maps `kind` to a message.
+public struct ModelError: Error, Equatable, CustomStringConvertible, Sendable {
+    public enum Kind: String, Sendable { case noModel, notEnoughSpace, notGGUF, damaged, io }
+
+    public var kind: Kind
+    public var bytes: Int64
+
+    public init(_ kind: Kind, bytes: Int64 = 0) {
+        self.kind = kind
+        self.bytes = bytes
+    }
+
+    public var description: String { "model: \(kind.rawValue) (\(bytes) bytes)" }
+}
+
+/// Finds the model to load, in this order:
+/// 1. debug builds only: `model.gguf` copied into the app's Documents folder (Finder or `xcrun simctl`), to try
+///    another model without rebuilding
+/// 2. a model the user imported with the file picker (`importModel`)
+/// 3. the model bundled in the app (`models/` in the app bundle), loaded in place
+/// Otherwise `prepare` throws `ModelError.Kind.noModel`.
+public final class ModelStore: @unchecked Sendable {
+    /// Private storage for an imported model; not backed up.
+    public let dir: URL
+    /// Debug builds: Documents/model.gguf; nil in release builds.
+    public let pushed: URL?
+    /// The `models` folder of the app bundle, with model.json written by scripts/bundle-model.sh.
+    public let bundled: URL?
+    private let freeSpace: (URL) -> Int64?
+    private let clock: () -> UInt64
+
+    public init(
+        dir: URL, pushed: URL?, bundled: URL?, freeSpace: @escaping (URL) -> Int64? = ModelStore.availableCapacity,
+        clock: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }
+    ) {
+        self.dir = dir
+        self.pushed = pushed
+        self.bundled = bundled
+        self.freeSpace = freeSpace
+        self.clock = clock
+    }
+
+    public func prepare() throws -> PreparedModel {
+        if let model = pushedModel() { return model }
+        if let model = importedModel() { return model }
+        return try bundledModel()
+    }
+
+    /// Copies a GGUF chosen by the user into private storage; it replaces any earlier import. `onProgress` gets the
+    /// copied share, 0...1, whenever it grows by a percent.
+    public func importModel(from url: URL, onProgress: (Double) -> Void) throws -> PreparedModel {
+        let name = url.lastPathComponent.isEmpty ? "model.gguf" : url.lastPathComponent
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+        let input: FileHandle
+        do {
+            input = try FileHandle(forReadingFrom: url)
+        } catch {
+            throw ModelError(.io)
+        }
+        defer { try? input.close() }
+        let magic = (try? input.read(upToCount: 4)) ?? Data()
+        guard magic == Data("GGUF".utf8) else { throw ModelError(.notGGUF) }
+
+        let t0 = clock()
+        try createDir()
+        let target = dir.appendingPathComponent(Self.imported)
+        let info = dir.appendingPathComponent(Self.importedInfo)
+        try? FileManager.default.removeItem(at: info)
+        let written = try copy(head: magic, from: input, to: target, size: size.flatMap { $0 > 0 ? $0 : nil },
+                               onProgress: onProgress)
+        let json = try JSONSerialization.data(withJSONObject: ["name": name, "size": written], options: [.sortedKeys])
+        do {
+            try json.write(to: info)
+        } catch {
+            throw ModelError(.io, bytes: written)
+        }
+        return PreparedModel(url: target, name: name, sizeBytes: written, source: .imported,
+                             copyMs: Int64((clock() &- t0) / 1_000_000))
+    }
+
+    private func pushedModel() -> PreparedModel? {
+        guard let f = pushed, let size = Self.size(of: f), size > 0 else { return nil }
+        return PreparedModel(url: f, name: f.lastPathComponent, sizeBytes: size, source: .pushed, copyMs: 0)
+    }
+
+    private func importedModel() -> PreparedModel? {
+        let f = dir.appendingPathComponent(Self.imported)
+        let info = dir.appendingPathComponent(Self.importedInfo)
+        guard let size = Self.size(of: f),
+              let data = try? Data(contentsOf: info),
+              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              (json["size"] as? NSNumber)?.int64Value == size
+        else { return nil }
+        let name = json["name"] as? String ?? f.lastPathComponent
+        return PreparedModel(url: f, name: name, sizeBytes: size, source: .imported, copyMs: 0)
+    }
+
+    /// The bundled model is read in place: the app bundle is signed, and the engine maps the file.
+    private func bundledModel() throws -> PreparedModel {
+        guard let dir = bundled,
+              let data = try? Data(contentsOf: dir.appendingPathComponent("model.json")),
+              let manifest = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let file = manifest["file"] as? String,
+              let expected = (manifest["size"] as? NSNumber)?.int64Value
+        else { throw ModelError(.noModel) }
+        let url = dir.appendingPathComponent(file)
+        guard let size = Self.size(of: url), size == expected else { throw ModelError(.damaged, bytes: expected) }
+        let name = manifest["name"] as? String ?? file
+        return PreparedModel(url: url, name: name, sizeBytes: size, source: .bundled, copyMs: 0)
+    }
+
+    private func createDir() throws {
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        } catch {
+            throw ModelError(.io)
+        }
+        #if canImport(Darwin)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var d = dir
+        try? d.setResourceValues(values)
+        #endif
+    }
+
+    /// Writes `head` and the rest of `input` to `target` through a temporary file, after checking the free space
+    /// when the size is known. Returns the number of bytes written.
+    private func copy(head: Data, from input: FileHandle, to target: URL, size: Int64?,
+                      onProgress: (Double) -> Void) throws -> Int64 {
+        if let size {
+            let needed = size + Self.spaceMargin
+            if let free = freeSpace(dir), free < needed { throw ModelError(.notEnoughSpace, bytes: needed) }
+        }
+        let tmp = URL(fileURLWithPath: target.path + ".tmp")
+        var written: Int64 = 0
+        var ok = false
+        defer { if !ok { try? FileManager.default.removeItem(at: tmp) } }
+        do {
+            guard FileManager.default.createFile(atPath: tmp.path, contents: nil) else { throw ModelError(.io) }
+            let output = try FileHandle(forWritingTo: tmp)
+            defer { try? output.close() }
+            try output.write(contentsOf: head)
+            written += Int64(head.count)
+            var percent = -1
+            while true {
+                let chunk = try input.read(upToCount: Self.chunk) ?? Data()
+                if chunk.isEmpty { break }
+                try output.write(contentsOf: chunk)
+                written += Int64(chunk.count)
+                if let size {
+                    let p = Int(written * 100 / size)
+                    if p != percent {
+                        percent = p
+                        onProgress(min(Double(written) / Double(size), 1))
+                    }
+                }
+            }
+            try output.synchronize()
+        } catch let e as ModelError {
+            throw e
+        } catch {
+            throw ModelError(.io, bytes: written)
+        }
+        if let size, written != size { throw ModelError(.damaged, bytes: written) }
+        guard rename(tmp.path, target.path) == 0 else { throw ModelError(.io, bytes: written) }
+        ok = true
+        return written
+    }
+
+    /// Free space for files the user asked for, on the volume of `url`; nil when unknown.
+    public static func availableCapacity(_ url: URL) -> Int64? {
+        #if os(iOS) || os(macOS)
+        let probe = FileManager.default.fileExists(atPath: url.path) ? url : url.deletingLastPathComponent()
+        return try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage
+        #else
+        return nil
+        #endif
+    }
+
+    static func size(of url: URL) -> Int64? {
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue,
+              let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        else { return nil }
+        return Int64(size)
+    }
+
+    static let imported = "imported.gguf"
+    static let importedInfo = "imported.json"
+    static let spaceMargin: Int64 = 64 << 20
+    static let chunk = 4 << 20
+}

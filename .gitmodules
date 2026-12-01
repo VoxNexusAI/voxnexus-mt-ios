@@ -1,0 +1,4 @@
+[submodule "Engine/voxnexus-mt.cpp"]
+	path = Engine/voxnexus-mt.cpp
+	url = https://github.com/VoxNexusAI/voxnexus-mt.cpp.git
+	shallow = true
