@@ -1,0 +1,78 @@
+# Architecture
+
+The app is a SwiftUI front end on a Swift package, which drives the voxnexus-mt C library. It mirrors the Android
+app (voxnexus-mt-android): the same screens, design tokens, strings, translation logic and test sentences.
+
+```
+App/ (SwiftUI)                 RootView: navigation, file importer, clipboard, toast
+  Screens/, Components/,       HomeScreen, LanguagePickerScreen, AboutScreen, LicensesScreen
+  Theme/                       VoxTheme: colors, sizes and type of the Android app
+        |
+Core/ (Swift package)
+  VoxNexusMTCore               TranslateModel (state of the translate screen) -> EngineRepository (model state)
+                               -> ModelStore (which model file) and Translator (lines, sentences, cancel)
+                               -> TranslationBackend (protocol)
+  VoxNexusMTEngine             NativeBackend: TranslationBackend over the C API
+        |
+Engine/VoxNexusMT.xcframework  libvoxnexus-mt + llama + ggml (CPU), static; header as module CVoxNexusMT
+  (scripts/build-engine.sh from the submodule Engine/voxnexus-mt.cpp)
+```
+
+## Engine
+
+- `scripts/build-engine.sh` configures `Engine/CMakeLists.txt` for iOS and the simulator (arm64), builds only the
+  `voxnexus-mt` target, merges the static libraries with `libtool` and packs them with the header and a module map
+  (`CVoxNexusMT`) into `Engine/build/VoxNexusMT.xcframework`. The app target links it and compiles
+  `Core/Sources/VoxNexusMTEngine` itself.
+- CPU only, like the Android app: no Metal, BLAS or Accelerate backend. One CPU build for `armv8.2-a+dotprod+fp16`
+  (every iPhone that runs iOS 26); the Android app instead loads the best of several CPU variants at run time.
+- The engine chooses its threads (`n_threads = 0`).
+- On the development machine `scripts/build-engine-host.sh` builds shared libraries, and the Swift package then
+  also builds `VoxNexusMTEngine` and its tests (`VOXNEXUS_MT_LIB`, see `Core/Package.swift`).
+
+## Threads and cancellation
+
+- Every engine call (load, translate, free) runs on one serial queue, `Translator.engine`; the UI state lives on the
+  main actor.
+- `voxnexus_mt_translate_stream` resets the engine's cancel flag at the start of each call, so `Translator` also
+  keeps a per-call flag, created before the call is queued, and checks it in the streaming callback. Stop sets the
+  flag and calls `voxnexus_mt_cancel`.
+- A cancelled call is not an error: it returns the text streamed so far.
+- The engine keeps its last error per thread; `NativeBackend` reads it right after the failing call.
+- Partial results go to the main queue in order, before the final result.
+
+## Translation
+
+`Translator` translates line by line (the model was trained on single lines) and keeps the line breaks; a line the
+engine rejects as too long is split into sentences (`NLTokenizer`), and sentences still longer than 200 characters
+at spaces. The pieces are joined without spaces for Chinese, Japanese, Thai, Lao, Khmer and Burmese.
+
+## Model sources (ModelStore)
+
+In this order: `Documents/model.gguf` (debug builds only), an imported file (copied to Application Support/models,
+excluded from backups, with `imported.json`), the model bundled in the app (`models/` with `model.json`, written by
+`scripts/bundle-model.sh`, loaded in place). An import checks the GGUF magic and the free space, copies through a
+temporary file and replaces the earlier import; a bad import keeps the model that was loaded.
+
+## Settings and privacy
+
+The language pair and the theme are kept in `settings.json` in Application Support, excluded from backups
+(`FileSettings`), not in UserDefaults, which would be backed up. Texts and translations are never written to storage
+or logged in release builds. See PRIVACY.md and `App/PrivacyInfo.xcprivacy`.
+
+## Strings, fonts, icons
+
+- `App/Resources/Localizable.xcstrings` holds every UI string under the keys of the Android app's `strings.xml`
+  (English, Simplified and Traditional Chinese). The views look them up with `L.s(key)`; formats are filled by
+  `Template.fill`, plurals by the catalog.
+- Titles use `song_serif.otf`, a subset of Noto Serif CJK SC with only the characters of the strings; never use it
+  for user text, translations or language names. `tools/brand/make_brand.py` makes it, the logo (`Mark.svg`) and
+  the app icons, with the logo geometry of the Android app.
+
+## Tests
+
+- `Core/Tests/VoxNexusMTCoreTests`: the Android app's JVM tests (Translator, Segmenter, LanguagePair, Stats,
+  Languages, test cases) plus the model store, the repository and the view model with a fake engine.
+- `Core/Tests/VoxNexusMTEngineTests`: the real engine and model (`VOXNEXUS_MT_MODEL`), with `tools/cases.tsv`.
+- `UITests`: the screens on the simulator against the fake engine of debug builds (`VNMT_UI_TEST`), with
+  screenshots; accessibility identifiers are the Android app's `vnmt.*` test tags.
