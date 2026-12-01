@@ -1,0 +1,30 @@
+# Xcode and SwiftPM
+build/
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+.DS_Store
+
+# Engine build output (scripts/build-engine.sh)
+Engine/build/
+
+# Local settings: Local.xcconfig may point VOXNEXUS_MT_MODEL at a GGUF
+Local.xcconfig
+
+# Models are never committed
+*.gguf
+
+# Signing and credentials
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.pem
+key.json
+
+# Python
+.venv*/
+__pycache__/
