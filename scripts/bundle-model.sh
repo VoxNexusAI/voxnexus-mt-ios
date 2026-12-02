@@ -25,7 +25,7 @@ for f in LICENSE NOTICE GEMMA_TERMS; do
 done
 if [ ${#missing[@]} -gt 0 ]; then
     echo "error: VOXNEXUS_MT_MODEL: ${missing[*]} not found next to $(basename "$model"). Download the whole model" \
-         "repository, e.g. \`hf download cybernexusai/VoxNexus-MT-0.6B-GGUF --local-dir <dir>\`: its license files" \
+         "repository, e.g. \`hf download voxnexusai/VoxNexus-MT-0.6B-GGUF --local-dir <dir>\`: its license files" \
          "must ship with the model (see the README, Model)."
     exit 1
 fi

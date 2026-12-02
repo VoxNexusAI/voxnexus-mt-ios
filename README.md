@@ -6,10 +6,10 @@ pick two of the model's languages, and the translation streams in on the phone. 
 network; nothing you type leaves the device. Every result shows the engine's timings (encode, first token, decode
 speed).
 
-**Model:** the app does not contain the model unless you bundle it in your own build. Download
-`VoxNexus-MT-0.6B-Q4_0.gguf` from
-[cybernexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/cybernexusai/VoxNexus-MT-0.6B-GGUF) (sign in and accept
-the license on that page first) and import it in the app, see [Model](#model). The model has its own license, the
+**Model:** the app does not contain the model, [voxnexusai/VoxNexus-MT-0.6B](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B) on
+Hugging Face, unless you bundle it in your own build. Download its Q4_0 file `VoxNexus-MT-0.6B-Q4_0.gguf` from
+[VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) (sign in and accept the license there first) and
+import it in the app, see [Model](#model). The model has its own license, the
 VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use.
 
 <p>
@@ -62,8 +62,8 @@ project. To run on an iPhone, choose your team under Signing & Capabilities (the
 
 | repository | contents | for |
 | --- | --- | --- |
-| [cybernexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/cybernexusai/VoxNexus-MT-0.6B-GGUF) | `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB): the Q4_0 model as trained (quantization-aware training), for voxnexus-mt.cpp | the app: download it and import it, or bundle it |
-| [cybernexusai/VoxNexus-MT-0.6B](https://huggingface.co/cybernexusai/VoxNexus-MT-0.6B) | BF16 weights in the Hugging Face Transformers format | Transformers; converting to other formats |
+| [voxnexusai/VoxNexus-MT-0.6B](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B) | the model card, the license and the BF16 weights in the Hugging Face Transformers format | the model's page; Transformers; converting to other formats |
+| [voxnexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) | `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB): the Q4_0 model as trained (quantization-aware training), for voxnexus-mt.cpp | the app: download it and import it, or bundle it |
 
 Both repositories are gated: sign in to Hugging Face (a free account) and fill in the access form on the model page
 ("Agree and access"); access is granted right away. Evaluation, research and non-commercial use need no
@@ -73,11 +73,11 @@ registration; for commercial use the same form is the registration (see
 ### Try the app
 
 1. Build and run the app (see [Build](#build)). Without a model it shows an import screen.
-2. Tap the Hugging Face link on that screen, or open
-   [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/cybernexusai/VoxNexus-MT-0.6B-GGUF) in Safari. Sign in and accept
-   the license.
-3. Under "Files and versions", download `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB). Safari saves it in Files, in
-   Downloads.
+2. Tap the Hugging Face link on that screen: it opens the model page,
+   [voxnexusai/VoxNexus-MT-0.6B](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B), in Safari.
+3. Follow its link to the Q4_0 version, [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF); sign in and
+   accept the license there. Under "Files and versions", download `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB). Safari
+   saves it in Files, in Downloads.
 4. Back in the app, tap Import model and pick the file. The app checks it and copies it into its private storage,
    so the import needs another 363 MB of free space once; after that the download can be deleted.
 
@@ -89,7 +89,7 @@ step 4. To switch models later use About > Import another model. The app itself 
 ```sh
 pip install -U huggingface_hub
 hf auth login                  # a read token of the account that accepted the license
-hf download cybernexusai/VoxNexus-MT-0.6B-GGUF --local-dir VoxNexus-MT-0.6B-GGUF
+hf download voxnexusai/VoxNexus-MT-0.6B-GGUF --local-dir VoxNexus-MT-0.6B-GGUF
 (cd VoxNexus-MT-0.6B-GGUF && shasum -a 256 -c SHA256SUMS)   # VoxNexus-MT-0.6B-Q4_0.gguf: OK
 echo "VOXNEXUS_MT_MODEL = $PWD/VoxNexus-MT-0.6B-GGUF/VoxNexus-MT-0.6B-Q4_0.gguf" > Local.xcconfig
 ```
@@ -107,7 +107,7 @@ on the connected iPhone) or, on the simulator, with
 ### License of the model
 
 The model is released under the
-[VoxNexus MT Community License 1.0](https://huggingface.co/cybernexusai/VoxNexus-MT-0.6B-GGUF/blob/main/LICENSE). It
+[VoxNexus MT Community License 1.0](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B/blob/main/LICENSE). It
 is derived from T5Gemma 2, so it is also provided under and subject to the
 [Gemma Terms of Use](https://gemma.ai/resources/terms/), and its use must follow the
 [Gemma Prohibited Use Policy](https://gemma.ai/resources/prohibited-use/). In short (the license text decides):
@@ -139,7 +139,7 @@ The details are in [PRIVACY.md](PRIVACY.md); the app shows a summary under About
 ## Troubleshooting
 
 - "No model": the app was built without `VOXNEXUS_MT_MODEL`; import `VoxNexus-MT-0.6B-Q4_0.gguf` from
-  [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/cybernexusai/VoxNexus-MT-0.6B-GGUF) or rebuild with it.
+  [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) or rebuild with it.
 - The download on Hugging Face fails or asks for access: sign in and accept the license on the model page; for
   `hf download`, log in with `hf auth login` (or set `HF_TOKEN`).
 - "The model could not be loaded": often a download that was cut off; compare the file with `SHA256SUMS` of the model

@@ -32,7 +32,7 @@ jobs:
         if: steps.model-cache.outputs.cache-hit != 'true'
         run: |
           python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
-          /tmp/hf/bin/hf download cybernexusai/VoxNexus-MT-0.6B-GGUF VoxNexus-MT-0.6B-Q4_0.gguf --local-dir build/model
+          /tmp/hf/bin/hf download voxnexusai/VoxNexus-MT-0.6B-GGUF VoxNexus-MT-0.6B-Q4_0.gguf --local-dir build/model
           echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
       - name: Engine for macOS with the CPU flags of the iOS build
         env:

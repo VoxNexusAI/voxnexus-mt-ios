@@ -30,8 +30,8 @@ The app uses only Apple's system frameworks besides these; the icons are SF Symb
 Model weights
 -------------
 
-The VoxNexus-MT-0.6B model (huggingface.co/cybernexusai/VoxNexus-MT-0.6B, the Q4_0 GGUF in
-huggingface.co/cybernexusai/VoxNexus-MT-0.6B-GGUF) that apps built from this repository may bundle
+The VoxNexus-MT-0.6B model (huggingface.co/voxnexusai/VoxNexus-MT-0.6B, the Q4_0 GGUF in
+huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) that apps built from this repository may bundle
 or import is not part of this repository. Copyright (c) 2026 CYBERNEXUS TECHNOLOGY PTE. LTD.; it is
 licensed under the VoxNexus MT Community License 1.0 (the LICENSE file of the model repositories).
 The model is derived from T5Gemma 2.
