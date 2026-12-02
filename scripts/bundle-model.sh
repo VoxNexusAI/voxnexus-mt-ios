@@ -34,7 +34,7 @@ filesize() {
 }
 mkdir -p "$dest"
 size=$(filesize "$model")
-# copy the 363 MB file only when it changed (clonefile on APFS makes it cheap anyway)
+# copy the 346 MiB file only when it changed (clonefile on APFS makes it cheap anyway)
 if [ ! -f "$dest/voxnexus-mt.gguf" ] || [ "$model" -nt "$dest/voxnexus-mt.gguf" ] ||
    [ "$(filesize "$dest/voxnexus-mt.gguf")" != "$size" ]; then
     cp -c "$model" "$dest/voxnexus-mt.gguf" 2>/dev/null || cp "$model" "$dest/voxnexus-mt.gguf"

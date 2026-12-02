@@ -3,9 +3,9 @@ import Foundation
 import NaturalLanguage
 #endif
 
-/// Splits text that is too long for one engine call. The model reads at most 512 tokens per call and was trained
-/// on single sentences or lines, so a long line is cut into sentences, and a sentence that is still too long into
-/// pieces of at most `maxChars` characters, preferably at spaces.
+/// Splits text that is too long for one engine call. The model reads at most 512 tokens per call, so a line that is
+/// too long is cut into sentences, and a sentence that is still too long into pieces of at most `maxChars`
+/// characters, preferably at spaces.
 public enum Segmenter {
     public static let defaultMaxChars = 200
 

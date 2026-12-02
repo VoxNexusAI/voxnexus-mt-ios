@@ -2,9 +2,9 @@
 
 An offline translation app for [voxnexus-mt.cpp](https://github.com/VoxNexusAI/voxnexus-mt.cpp) on iPhone, the iOS
 counterpart of [VoxNexus MT for Android](https://github.com/VoxNexusAI/voxnexus-mt-android): type or paste text,
-pick two of the model's languages, and the translation streams in on the phone. The app itself never connects to
-the network; nothing you type leaves the device. Every result shows the engine's timings (encode, first token, decode
-speed).
+pick two of the model's 33 languages and script variants (it translates directly between any pair, 1,056
+directions), and the translation streams in on the phone. The app itself never connects to the network; nothing you
+type leaves the device. Every result shows the engine's timings (encode, first token, decode speed).
 
 **Model:** TestFlight builds get the model with the app: iOS downloads it from Apple's servers during the
 installation (an Apple-hosted asset pack). A build of your own has no model unless you bundle it; otherwise download
@@ -32,8 +32,8 @@ VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use
 ## Status
 
 Version 0.1.0 is a demo in development. It is built and tested in CI: the unit tests, the UI tests against a fake
-engine, and a translation with the real model through the app on the iOS simulator. TestFlight builds for internal
-testing are being set up; speed and memory on an iPhone are still to be measured. The app is not on the App Store.
+engine, and a translation with the real model through the app on the iOS simulator. Builds for internal testing are
+on TestFlight; speed and memory on an iPhone are still to be measured. The app is not on the App Store.
 
 ## Build
 
@@ -56,15 +56,15 @@ the app group `group.ai.voxnexus.mt`; a fork needs identifiers of its own (`proj
 ### Device requirements
 
 - iPhone with iOS 26 or later. The simulator works on Macs with Apple silicon.
-- Storage: the model takes 363 MB, whether it comes as the asset pack, bundled (the app is then about 370 MB) or
+- Storage: the model takes 346 MiB, whether it comes as the asset pack, bundled (the app is then about 355 MiB) or
   imported (copied into the app's storage; the downloaded file can be deleted afterwards).
-- Memory: not measured on an iPhone yet; the Android app needs about 700 MB while a model is loaded.
+- Memory: not measured on an iPhone yet; the Android app needs about 700 MiB while a model is loaded.
 
 ## Model
 
 | repository | contents | for |
 | --- | --- | --- |
-| [voxnexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) | `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB): the Q4_0 model as trained (quantization-aware training), for voxnexus-mt.cpp | the app: the asset pack, or download it and import it, or bundle it |
+| [voxnexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) | `VoxNexus-MT-0.6B-Q4_0.gguf` (346 MiB): the Q4_0 model as trained (quantization-aware training), for voxnexus-mt.cpp | the app: the asset pack, or download it and import it, or bundle it |
 | [voxnexusai/VoxNexus-MT-0.6B](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B) | BF16 weights in the Hugging Face Transformers format | Transformers; converting to other formats |
 
 Both repositories are gated: sign in to Hugging Face (a free account) and fill in the access form on the model page
@@ -78,10 +78,10 @@ registration; for commercial use the same form is the registration (see
 2. Tap the Hugging Face link on that screen, or open
    [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) in Safari. Sign in and accept
    the license.
-3. Under "Files and versions", download `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB). Safari saves it in Files, in
-   Downloads.
+3. Under "Files and versions", download `VoxNexus-MT-0.6B-Q4_0.gguf` (346 MiB; the file list shows it as 363 MB).
+   Safari saves it in Files, in Downloads.
 4. Back in the app, tap Import model and pick the file. The app checks it and copies it into its private storage,
-   so the import needs another 363 MB of free space once; after that the download can be deleted.
+   so the import needs another 346 MiB of free space once; after that the download can be deleted.
 
 Downloading on a Mac works as well: AirDrop the file to the iPhone or copy it with Finder, then import it as in
 step 4. To switch models later use About > Import another model. The app itself never downloads anything.

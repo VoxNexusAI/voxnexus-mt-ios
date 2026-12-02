@@ -42,7 +42,7 @@ filesize() {
 stage="$out/stage"
 rm -rf "$stage"
 mkdir -p "$stage/models"
-# a hard link (or clone) instead of a 363 MB copy where the file system allows it
+# a hard link (or clone) instead of a 346 MiB copy where the file system allows it
 ln "$model" "$stage/models/voxnexus-mt.gguf" 2>/dev/null || cp -c "$model" "$stage/models/voxnexus-mt.gguf" \
     2>/dev/null || cp "$model" "$stage/models/voxnexus-mt.gguf"
 for f in LICENSE NOTICE GEMMA_TERMS; do
