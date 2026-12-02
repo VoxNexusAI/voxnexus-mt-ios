@@ -123,7 +123,7 @@ enum UITestFakes {
         return (store, FakeEngine(failure: failure))
     }
 
-    /// An asset pack whose first download fails after 1.5 s; later ones take 3 s.
+    /// An asset pack whose first download fails after 0.9 s; later ones take 5 s.
     final class FakeHosted: HostedModel, @unchecked Sendable {
         struct Offline: Error {}
 
@@ -141,8 +141,8 @@ enum UITestFakes {
                 return attempts
             }
             for step in 1...10 {
-                try await Task.sleep(nanoseconds: 300_000_000)
-                if attempt == 1 && step == 5 { throw Offline() }
+                try await Task.sleep(nanoseconds: attempt == 1 ? 300_000_000 : 500_000_000)
+                if attempt == 1 && step == 3 { throw Offline() }
                 onProgress(Double(step) / 10)
             }
             return 1

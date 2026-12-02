@@ -92,11 +92,17 @@ jobs:
             export TEST_RUNNER_VNMT_MODEL="$PWD/build/model/VoxNexus-MT-0.6B-Q4_0.gguf"
           fi
           mkdir -p build
+          # the processes that use the most CPU, every 30 s: the runners are sometimes much slower than usual
+          (while true; do date -u +%T; ps -Ao %cpu=,comm= -r | head -n 6; sleep 30; done) > build/cpu.log 2>&1 &
+          sampler=$!
           status=0
           xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination "id=$udid" \
               -parallel-testing-enabled NO -resultBundlePath build/TestResults.xcresult > build/test.log 2>&1 || status=$?
+          kill "$sampler" || true
           grep -E "Test Case .*(passed|failed|skipped)|: error: |Executed [0-9]+ test" build/test.log || true
           tail -n 30 build/test.log
+          echo "processes above 20% CPU in the samples (count, process):"
+          awk '$1+0 >= 20 {n=split($2, p, "/"); print p[n]}' build/cpu.log | sort | uniq -c | sort -rn | head -n 15
           exit $status
       - name: Release build for devices (unsigned)
         run: |

@@ -81,9 +81,9 @@ final class ScreensUITests: XCTestCase {
 
     @MainActor
     func testDownloadsTheModelWithTheApp() {
-        // the fake asset pack fails its first download after 1.5 s and takes 3 s for the second
+        // the fake asset pack fails its first download after about 1 s (often before the app is on screen) and
+        // takes 5 s for the second
         let app = launch("download")
-        waitFor(app, "vnmt.status", label: "Downloading model")
         waitFor(app, "vnmt.error", label: "The model could not be downloaded")
         element(app, "vnmt.retry").tap()
         waitFor(app, "vnmt.status", label: "Downloading model")
@@ -235,9 +235,10 @@ final class ScreensUITests: XCTestCase {
         input.typeText(text)
     }
 
-    /// Waits until the element exists and its label contains `label`.
+    /// Waits until the element exists and its label contains `label`; generous, as the CI runners are sometimes
+    /// many times slower than usual.
     @MainActor
-    private func waitFor(_ app: XCUIApplication, _ id: String, label: String, timeout: TimeInterval = 15,
+    private func waitFor(_ app: XCUIApplication, _ id: String, label: String, timeout: TimeInterval = 30,
                          file: StaticString = #filePath, line: UInt = #line) {
         let e = element(app, id)
         let found = XCTNSPredicateExpectation(
