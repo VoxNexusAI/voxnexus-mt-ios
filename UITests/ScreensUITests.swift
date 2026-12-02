@@ -34,10 +34,11 @@ final class ScreensUITests: XCTestCase {
     func testRunningOffersStopAndLocksThePair() {
         let app = launch()
         waitFor(app, "vnmt.status", label: "Ready")
-        type(app, "a slow translation")
+        // the fake engine streams texts with "slow" in them at 0.3 s a character: about 10 s here
+        type(app, "a slow translation for the test")
         element(app, "vnmt.translate").tap()
-        waitFor(app, "vnmt.translate", label: "Stop")
         waitFor(app, "vnmt.status", label: "Translating")
+        waitFor(app, "vnmt.translate", label: "Stop")
         XCTAssertFalse(element(app, "vnmt.swap").isEnabled)
         XCTAssertFalse(element(app, "vnmt.clear").isEnabled)
         element(app, "vnmt.translate").tap()
@@ -172,10 +173,15 @@ final class ScreensUITests: XCTestCase {
         screenshot(app, "about")
         element(app, "vnmt.licenses").tap()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "VoxNexus MT for iOS")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
-        entry.tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
         let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Permission is hereby granted"))
-        XCTAssertTrue(text.firstMatch.waitForExistence(timeout: 5))
+        // a tap while the page is still sliding in can get lost: tap again until the entry opens
+        for _ in 0..<3 where !text.firstMatch.exists {
+            waitUntilHittable(entry)
+            entry.tap()
+            _ = text.firstMatch.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(text.firstMatch.exists)
         screenshot(app, "licenses")
         element(app, "vnmt.back").tap()
         XCTAssertTrue(element(app, "vnmt.privacy").waitForExistence(timeout: 5))
@@ -220,6 +226,12 @@ final class ScreensUITests: XCTestCase {
         if XCTWaiter().wait(for: [found], timeout: timeout) != .completed {
             XCTFail("\(id): \"\(e.exists ? e.label : "missing")\" does not contain \"\(label)\"", file: file, line: line)
         }
+    }
+
+    @MainActor
+    private func waitUntilHittable(_ e: XCUIElement, timeout: TimeInterval = 10) {
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: e)
+        _ = XCTWaiter().wait(for: [hittable], timeout: timeout)
     }
 
     @MainActor

@@ -91,8 +91,13 @@ jobs:
           if [ -f build/model/VoxNexus-MT-0.6B-Q4_0.gguf ]; then
             export TEST_RUNNER_VNMT_MODEL="$PWD/build/model/VoxNexus-MT-0.6B-Q4_0.gguf"
           fi
+          mkdir -p build
+          status=0
           xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination "id=$udid" \
-              -parallel-testing-enabled NO -resultBundlePath build/TestResults.xcresult | tail -n 200
+              -parallel-testing-enabled NO -resultBundlePath build/TestResults.xcresult > build/test.log 2>&1 || status=$?
+          grep -E "Test Case .*(passed|failed|skipped)|: error: |Executed [0-9]+ test" build/test.log || true
+          tail -n 30 build/test.log
+          exit $status
       - name: Release build for devices (unsigned)
         run: |
           set -o pipefail
@@ -120,4 +125,6 @@ jobs:
         with:
           name: test-results
           retention-days: 7
-          path: build/TestResults.xcresult
+          path: |
+            build/TestResults.xcresult
+            build/test.log

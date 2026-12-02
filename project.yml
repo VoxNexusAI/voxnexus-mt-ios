@@ -90,5 +90,7 @@ schemes:
       config: Debug
       targets:
         - VoxNexusMTUITests
+      # screenshots instead of screen recordings: less load on the CI runners, which share 3 cores with the app
+      preferredScreenCaptureFormat: screenshots
     archive:
       config: Release
