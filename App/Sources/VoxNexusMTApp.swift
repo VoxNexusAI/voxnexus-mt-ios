@@ -135,7 +135,7 @@ enum UITestFakes {
             self.root = root
         }
 
-        func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws {
+        func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
             let attempt = lock.withLock {
                 attempts += 1
                 return attempts
@@ -145,11 +145,10 @@ enum UITestFakes {
                 if attempt == 1 && step == 5 { throw Offline() }
                 onProgress(Double(step) / 10)
             }
+            return 1
         }
 
         func url(for path: String) throws -> URL { root.appendingPathComponent(path) }
-
-        func localVersion() -> Int? { 1 }
     }
 
     struct FakeEngine: EngineFactory {

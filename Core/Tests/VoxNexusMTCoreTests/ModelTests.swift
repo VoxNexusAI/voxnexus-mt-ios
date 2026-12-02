@@ -26,16 +26,15 @@ final class FakeHosted: HostedModel, @unchecked Sendable {
         self.root = root
     }
 
-    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws {
+    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
         downloads += 1
         onProgress(0.5)
         if failing { throw Offline() }
         onProgress(1)
+        return 3
     }
 
     func url(for path: String) throws -> URL { root.appendingPathComponent(path) }
-
-    func localVersion() -> Int? { 3 }
 }
 
 @MainActor

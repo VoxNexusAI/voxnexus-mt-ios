@@ -189,8 +189,9 @@ public final class EngineRepository {
         } catch let e as ModelError where e.kind == .noModel && !importing {
             guard let hosted = store.hosted else { throw e }
             state = .downloading(0)
+            let version: Int?
             do {
-                try await hosted.ensureLocal { progress in
+                version = try await hosted.ensureLocal { progress in
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
                             if case .downloading = self.state { self.state = .downloading(min(max(progress, 0), 1)) }
@@ -202,7 +203,9 @@ public final class EngineRepository {
                 throw ModelError(.download)
             }
             state = .loading
-            return try await perform(on: .global(qos: .userInitiated)) { try store.hostedModel() }
+            var model = try await perform(on: .global(qos: .userInitiated)) { try store.hostedModel() }
+            model.version = version
+            return model
         }
     }
 

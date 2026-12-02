@@ -12,7 +12,8 @@ import VoxNexusMTCore
 struct AppleHostedModel: HostedModel {
     static let assetPackID = "model"
 
-    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws {
+    /// Returns the version of the pack (`localVersion(ofAssetPackWithID:)` needs iOS 27.2).
+    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
         let manager = AssetPackManager.shared
         let updates = Task {
             for await update in manager.statusUpdates(forAssetPackWithID: Self.assetPackID) {
@@ -23,6 +24,7 @@ struct AppleHostedModel: HostedModel {
         let pack = try await manager.assetPack(withID: Self.assetPackID)
         try await manager.ensureLocalAvailability(of: pack)
         onProgress(1)
+        return pack.version
     }
 
     /// The engine opens the model by path. `url(for:)` gives one; should the file not be readable there, the path
@@ -38,9 +40,5 @@ struct AppleHostedModel: HostedModel {
         let resolved = URL(fileURLWithPath: String(cString: buf))
         AppSetup.log("asset pack: \(path) read through its descriptor path")
         return resolved
-    }
-
-    func localVersion() -> Int? {
-        try? AssetPackManager.shared.localVersion(ofAssetPackWithID: Self.assetPackID)
     }
 }

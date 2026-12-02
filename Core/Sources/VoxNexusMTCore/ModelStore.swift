@@ -51,11 +51,10 @@ public struct ModelError: Error, Equatable, CustomStringConvertible, Sendable {
 /// out like the bundled `models` folder: `models/model.json`, the GGUF it names and the model's terms.
 public protocol HostedModel: Sendable {
     /// Makes the files available on the device, downloading them if needed; `onProgress` gets the share done, 0...1.
-    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws
+    /// Returns the version of the asset pack, nil when unknown.
+    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int?
     /// The local file for a path in the asset pack, e.g. `models/model.json`; valid for the life of the process.
     func url(for path: String) throws -> URL
-    /// Version of the files on the device, nil when unknown.
-    func localVersion() -> Int?
 }
 
 /// Finds the model to load, in this order:
@@ -155,9 +154,7 @@ public final class ModelStore: @unchecked Sendable {
     /// incomplete.
     public func hostedModel() throws -> PreparedModel {
         guard let hosted else { throw ModelError(.noModel) }
-        var model = try manifestModel(source: .hosted, missing: .damaged) { try hosted.url(for: "models/" + $0) }
-        model.version = hosted.localVersion()
-        return model
+        return try manifestModel(source: .hosted, missing: .damaged) { try hosted.url(for: "models/" + $0) }
     }
 
     /// A model described by `model.json` in a `models` folder whose files `resolve` finds; `missing` is the error when
