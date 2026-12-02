@@ -177,9 +177,8 @@ public enum TestCases {
 /// Web pages the app links to, written without the scheme as they are shown; links open them over https in the
 /// browser. The app itself has no network access.
 public enum Links {
-    /// The model on Hugging Face; its page links the GGUF repository with VoxNexus-MT-0.6B-Q4_0.gguf (sign-in and
-    /// license acceptance needed to download).
-    public static let model = "huggingface.co/voxnexusai/VoxNexus-MT-0.6B"
+    /// Hugging Face repository with VoxNexus-MT-0.6B-Q4_0.gguf (sign-in and license acceptance needed to download).
+    public static let model = "huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF"
     public static let modelLicense = "\(model)/blob/main/LICENSE"
     public static let gemmaTerms = "gemma.ai/resources/terms"
     public static let gemmaPolicy = "gemma.ai/resources/prohibited-use"
