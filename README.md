@@ -173,7 +173,8 @@ The details are in [PRIVACY.md](PRIVACY.md); the app shows a summary under About
 - CI (`.github/workflows/ci.yml`) runs the repository checks and the core tests on Linux, and the engine build, the
   app and the UI tests on a macOS runner. The engine submodule is a public repository, so no secret is needed to
   check it out; the optional secret `HF_TOKEN` (an account that accepted the model license) adds the test with the
-  real model.
+  real model. `.github/workflows/bench.yml`, started by hand, measures the engine with the real model on the macOS
+  runner itself.
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as described in
 [SECURITY.md](SECURITY.md).

@@ -1,0 +1,62 @@
+name: Engine speed on the macOS runner
+# Manual only. Runs the engine tests with the real model on the macOS runner itself, with the CPU flags of the iOS
+# build, and prints the timings of tools/cases.tsv: compared with the timings the UI test with the real model shows
+# on the simulator (same machine), it tells a slow runner from a slow iOS build of the engine.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - name: Machine
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.perflevel0.physicalcpu hw.optional.arm.FEAT_DotProd \
+              hw.optional.arm.FEAT_I8MM 2>/dev/null || true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: model-cache
+        with:
+          path: build/model
+          key: model-VoxNexus-MT-0.6B-Q4_0-8e5bb02399d1
+      - name: Model (VoxNexus-MT-0.6B-Q4_0.gguf)
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
+          /tmp/hf/bin/hf download cybernexusai/VoxNexus-MT-0.6B-GGUF VoxNexus-MT-0.6B-Q4_0.gguf --local-dir build/model
+          echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
+      - name: Engine for macOS with the CPU flags of the iOS build
+        env:
+          ENGINE_CMAKE_ARGS: -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+        run: scripts/build-engine-host.sh
+      - name: Engine tests with the real model
+        run: |
+          VOXNEXUS_MT_LIB="$PWD/Engine/build/host/bin" \
+          VOXNEXUS_MT_MODEL="$PWD/build/model/VoxNexus-MT-0.6B-Q4_0.gguf" \
+          VOXNEXUS_MT_RESULTS="$PWD/build/results.jsonl" \
+              swift test --package-path Core --filter EngineTests
+      - name: Timings
+        run: |
+          python3 - <<'PY'
+          import json
+          print(f"{'case':18} {'in':>4} {'out':>4} {'encode ms':>10} {'first ms':>9} {'tok/s':>7} {'wall ms':>8}")
+          for line in open("build/results.jsonl"):
+              r = json.loads(line)
+              print(f"{r['id']:18} {r['input_tokens']:4} {r['output_tokens']:4} {r['encode_ms']:10.1f} "
+                    f"{r['first_token_ms']:9.1f} {r['tok_s']:7.1f} {r['wall_ms']:8.1f}")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-results
+          retention-days: 14
+          path: build/results.jsonl
