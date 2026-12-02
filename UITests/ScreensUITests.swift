@@ -116,6 +116,30 @@ final class ScreensUITests: XCTestCase {
         screenshot(app, "home-dark")
     }
 
+    /// The engine built for iOS with the real model: VNMT_MODEL (TEST_RUNNER_VNMT_MODEL for xcodebuild) names a model
+    /// file on the Mac; skipped without it.
+    @MainActor
+    func testTranslatesWithTheRealModel() throws {
+        guard let model = ProcessInfo.processInfo.environment["VNMT_MODEL"], !model.isEmpty else {
+            throw XCTSkip("set TEST_RUNNER_VNMT_MODEL to a model file")
+        }
+        let app = XCUIApplication()
+        app.launchEnvironment["VNMT_MODEL"] = model
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        waitFor(app, "vnmt.status", label: "Ready", timeout: 120)
+        // English to Simplified Chinese (the pair is kept between runs)
+        if !element(app, "vnmt.from").label.contains("English") { element(app, "vnmt.swap").tap() }
+        type(app, "Good morning, everyone.")
+        element(app, "vnmt.translate").tap()
+        waitFor(app, "vnmt.stats", label: "tok/s", timeout: 60)
+        XCTAssertTrue(element(app, "vnmt.output").label.contains("\u{65e9}\u{4e0a}\u{597d}"))
+        screenshot(app, "real-model")
+        element(app, "vnmt.about").tap()
+        waitFor(app, "vnmt.privacy", label: "Everything stays")
+        screenshot(app, "real-model-about")
+    }
+
     // MARK: other pages
 
     @MainActor

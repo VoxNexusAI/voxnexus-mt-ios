@@ -48,8 +48,10 @@ enum AppSetup {
             return TranslateModel(engine: EngineRepository(store: store, engine: engine, log: log),
                                   settings: MemorySettings(), log: log)
         }
-        // debug builds also load Documents/model.gguf, copied there with Finder or `xcrun simctl`
-        let pushed: URL? = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("model.gguf")
+        // debug builds also load Documents/model.gguf, copied there with Finder or `xcrun simctl`, or on the
+        // simulator a model file of the Mac named by VNMT_MODEL (the UI test with the real model)
+        let pushed: URL? = ProcessInfo.processInfo.environment["VNMT_MODEL"].map { URL(fileURLWithPath: $0) }
+            ?? fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("model.gguf")
         #else
         let pushed: URL? = nil
         #endif

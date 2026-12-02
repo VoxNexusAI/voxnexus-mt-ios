@@ -45,6 +45,10 @@ jobs:
     name: Engine, app, UI tests (iOS simulator)
     runs-on: macos-26
     timeout-minutes: 45
+    env:
+      # optional: a Hugging Face read token of an account that accepted the model license; with it the UI tests
+      # also translate with the real model (the download is cached)
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +66,18 @@ jobs:
       - name: Engine (iOS device and simulator)
         if: steps.engine-cache.outputs.cache-hit != 'true'
         run: scripts/build-engine.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.HF_TOKEN != ''
+        id: model-cache
+        with:
+          path: build/model
+          key: model-VoxNexus-MT-0.6B-Q4_0-8e5bb02399d1
+      - name: Model (VoxNexus-MT-0.6B-Q4_0.gguf)
+        if: env.HF_TOKEN != '' && steps.model-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
+          /tmp/hf/bin/hf download cybernexusai/VoxNexus-MT-0.6B-GGUF VoxNexus-MT-0.6B-Q4_0.gguf --local-dir build/model
+          echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
       - name: Core tests (macOS)
         run: swift test --package-path Core
       - name: App and UI tests (simulator)
@@ -72,6 +88,9 @@ jobs:
           xcrun simctl boot "$udid" || true
           xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 \
               --cellularBars 4 --wifiBars 3
+          if [ -f build/model/VoxNexus-MT-0.6B-Q4_0.gguf ]; then
+            export TEST_RUNNER_VNMT_MODEL="$PWD/build/model/VoxNexus-MT-0.6B-Q4_0.gguf"
+          fi
           xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination "id=$udid" \
               -parallel-testing-enabled NO -resultBundlePath build/TestResults.xcresult | tail -n 200
       - name: Release build for devices (unsigned)

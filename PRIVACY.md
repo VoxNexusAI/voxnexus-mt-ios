@@ -47,7 +47,8 @@ It does not log the text you type or the translations.
 
 Debug builds, which developers make from source and which are not published, also:
 
-- load a model from `model.gguf` in the app's Documents folder, which is shared with Finder in debug builds only;
+- load a model from `model.gguf` in the app's Documents folder, which is shared with Finder in debug builds only,
+  or on the simulator from a file named by the `VNMT_MODEL` environment variable (for the UI tests);
 - run a test file from that folder when started with `-vnmtCases` and write its sentences, translations and timings
   to the system log, for automated tests;
 - run against a fake engine when started by the UI tests.
