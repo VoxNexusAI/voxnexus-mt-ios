@@ -93,7 +93,7 @@ jobs:
           fi
           mkdir -p build
           # the processes that use the most CPU, every 30 s: the runners are sometimes much slower than usual
-          (while true; do date -u +%T; ps -Ao %cpu=,comm= -r | head -n 6; sleep 30; done) > build/cpu.log 2>&1 &
+          (while true; do date -u +%T; ps -Ao %cpu=,comm= -r | head -n 6 || true; sleep 30; done) > build/cpu.log 2>&1 &
           sampler=$!
           status=0
           xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination "id=$udid" \
