@@ -376,6 +376,7 @@ private struct StatusIndicator: View {
     private var status: (String, Bool) {
         switch model.engine.state {
         case let .importing(progress): return (L.s("status_importing", String(Int(progress * 100))), false)
+        case let .downloading(progress): return (L.s("status_downloading", String(Int(progress * 100))), false)
         case .loading: return (L.s("status_loading"), false)
         case .noModel: return (L.s("status_no_model"), false)
         case .failed: return (L.s("status_error"), false)

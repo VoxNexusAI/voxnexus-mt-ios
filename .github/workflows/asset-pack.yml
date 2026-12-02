@@ -1,0 +1,47 @@
+name: Asset pack
+# Packs the model into the Apple-hosted asset pack "model" (scripts/make-asset-pack.sh) and uploads it to App Store
+# Connect as its next version (tools/asc/asc.py). Needed once, and again only when the model changes; TestFlight
+# builds for internal testing use the latest processed version. By hand only.
+#
+# Secrets: HF_TOKEN (model download; an account that accepted the model license), ASC_KEY_ID, ASC_ISSUER_ID and
+# ASC_KEY_P8 (App Store Connect team API key).
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asset-pack
+  cancel-in-progress: false
+jobs:
+  upload:
+    name: Pack and upload the model
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/model
+          key: model-VoxNexus-MT-0.6B-Q4_0-8e5bb02399d1
+      - name: Model and its terms
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
+          files="LICENSE NOTICE GEMMA_TERMS"
+          [ -f build/model/VoxNexus-MT-0.6B-Q4_0.gguf ] || files="$files VoxNexus-MT-0.6B-Q4_0.gguf"
+          /tmp/hf/bin/hf download voxnexusai/VoxNexus-MT-0.6B-GGUF $files --local-dir build/model
+          echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
+      - name: Asset pack
+        run: |
+          xcodebuild -version
+          scripts/make-asset-pack.sh build/model/VoxNexus-MT-0.6B-Q4_0.gguf
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        # processing takes a while; `tools/asc/asc.py check` shows when the version is ready for testing
+        run: |
+          python3 -m venv /tmp/asc && /tmp/asc/bin/pip install -q -r tools/asc/requirements.txt
+          /tmp/asc/bin/python tools/asc/asc.py upload-asset-pack build/asset-pack/model.aar

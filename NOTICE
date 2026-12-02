@@ -37,5 +37,6 @@ licensed under the VoxNexus MT Community License 1.0 (the LICENSE file of the mo
 The model is derived from T5Gemma 2.
 Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
 Use of the model must follow the Gemma Prohibited Use Policy: gemma.ai/resources/prohibited-use
-Apps with a bundled model carry, in models/, the license (LICENSE), the Gemma Terms of Use
-(GEMMA_TERMS) and the unmodified NOTICE of the model repository.
+Apps with a bundled model, and the model's asset pack for TestFlight and App Store builds, carry in
+models/ the license (LICENSE), the Gemma Terms of Use (GEMMA_TERMS) and the unmodified NOTICE of the
+model repository.

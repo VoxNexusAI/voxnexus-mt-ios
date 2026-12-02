@@ -81,7 +81,7 @@ struct RootView: View {
             AboutScreen(model: model, onImport: { importing = true }, onLicenses: { path.append(.licenses) },
                         onBack: { back() })
         case .licenses:
-            LicensesScreen(onBack: { back() })
+            LicensesScreen(modelTerms: model.engine.state.info?.modelTerms ?? [:], onBack: { back() })
         }
     }
 

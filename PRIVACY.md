@@ -11,6 +11,9 @@ version, also shown in the app under About > Privacy:
 
 - The app contains no networking code and opens no network connections. The links in the app, to the model's
   download page and to license texts, open in Safari.
+- TestFlight and App Store builds get the model as an Apple-hosted asset pack: iOS downloads it from Apple's servers
+  when it installs the app and keeps it up to date, as it does with the app itself (Apple's privacy policy applies
+  to those downloads). The app only asks the system whether the model is there and reads it.
 - There are no accounts, ads, analytics, crash reporting or other third-party services in the app. Besides Apple's
   system frameworks the only code is the voxnexus-mt.cpp engine; the list is in [NOTICE](NOTICE) and under
   About > Open-source licenses.
@@ -27,6 +30,7 @@ version, also shown in the app under About > Privacy:
 | Last language pair and the theme | A settings file in the app's private storage, excluded from backups | Until you change them or delete the app |
 | The model (imported) | The app's private storage, excluded from backups, plus the original file name and size | Until you import another model or delete the app |
 | The model (bundled) | Inside the app | As long as the app is installed |
+| The model (asset pack) | Storage that iOS manages for the app | As long as the app is installed |
 
 - Texts and translations are never written to the app's files and never to the system log.
 - To delete everything: delete the app.

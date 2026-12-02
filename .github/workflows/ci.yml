@@ -107,6 +107,7 @@ jobs:
           du -sh "$app"
           ls "$app/licenses"
           test ! -e "$app/models"
+          test -d "$app/Extensions/VoxNexusMTDownloader.appex"
       - name: Screenshots
         if: always()
         run: |

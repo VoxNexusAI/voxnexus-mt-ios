@@ -39,10 +39,19 @@ targets:
         product: VoxNexusMTCore
       - framework: Engine/build/VoxNexusMT.xcframework
         embed: false
+      - target: VoxNexusMTDownloader
+        embed: true
+    # the app group that the app and the downloader extension of the model's asset pack share (Background Assets);
+    # App/Info.plist names it in BAAppGroupID
+    entitlements:
+      path: App/VoxNexusMT.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.ai.voxnexus.mt
     settings:
       base:
         PRODUCT_NAME: VoxNexusMT
-        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt.demo
+        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: VoxNexus MT
@@ -65,6 +74,28 @@ targets:
       - name: Bundle the model
         script: '"$SRCROOT/scripts/bundle-model.sh"'
         basedOnDependencyAnalysis: false
+  # Downloads the model's Apple-hosted asset pack with the app and updates it in the background (AppleHostedModel)
+  VoxNexusMTDownloader:
+    type: extensionkit-extension
+    platform: iOS
+    sources:
+      - path: Downloader
+    entitlements:
+      path: Downloader/VoxNexusMTDownloader.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.ai.voxnexus.mt
+    settings:
+      base:
+        PRODUCT_NAME: VoxNexusMTDownloader
+        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt.downloader
+        INFOPLIST_FILE: Downloader/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: VoxNexus MT
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
   VoxNexusMTUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -74,7 +105,7 @@ targets:
       - target: VoxNexusMT
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt.demo.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: VoxNexusMT
         TARGETED_DEVICE_FAMILY: "1"

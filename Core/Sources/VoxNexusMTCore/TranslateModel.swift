@@ -198,7 +198,7 @@ public final class TranslateModel {
             switch engine.state {
             case .ready: return true
             case .failed, .noModel: return false
-            case .importing, .loading: try? await Task.sleep(nanoseconds: 100_000_000)
+            case .importing, .downloading, .loading: try? await Task.sleep(nanoseconds: 100_000_000)
             }
         }
         return false

@@ -2,11 +2,12 @@
 
 An offline translation app for [voxnexus-mt.cpp](https://github.com/VoxNexusAI/voxnexus-mt.cpp) on iPhone, the iOS
 counterpart of [VoxNexus MT for Android](https://github.com/VoxNexusAI/voxnexus-mt-android): type or paste text,
-pick two of the model's languages, and the translation streams in on the phone. The app never connects to the
-network; nothing you type leaves the device. Every result shows the engine's timings (encode, first token, decode
+pick two of the model's languages, and the translation streams in on the phone. The app itself never connects to
+the network; nothing you type leaves the device. Every result shows the engine's timings (encode, first token, decode
 speed).
 
-**Model:** the app does not contain the model unless you bundle it in your own build. Download
+**Model:** TestFlight builds get the model with the app: iOS downloads it from Apple's servers during the
+installation (an Apple-hosted asset pack). A build of your own has no model unless you bundle it; otherwise download
 `VoxNexus-MT-0.6B-Q4_0.gguf` from
 [voxnexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) (sign in and accept
 the license on that page first) and import it in the app, see [Model](#model). The model has its own license, the
@@ -22,7 +23,8 @@ VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use
 - SwiftUI, iPhone with iOS 26 or later (A13 and later).
 - The engine is built from source (`scripts/build-engine.sh`) as a static library for the CPU, with the dotprod and
   fp16 instructions every iOS 26 iPhone has.
-- The model is bundled in the app at build time, or imported in the app from Files.
+- The model comes with the app as an Apple-hosted asset pack (TestFlight and App Store builds), is bundled in the
+  app at build time, or is imported in the app from Files.
 - The look of the Android app: bright Song-dynasty styling (rice paper, malachite and azurite, a Song serif for
   titles), light by default with a dark theme one tap away; English, Simplified Chinese and Traditional Chinese user
   interface, also selectable per app in Settings.
@@ -30,9 +32,8 @@ VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use
 ## Status
 
 Version 0.1.0 is a demo in development. It is built and tested in CI: the unit tests, the UI tests against a fake
-engine, and a translation with the real model through the app on the iOS simulator. It has not been tested on an
-iPhone yet (speed and memory there are still to be measured), and there are no signed builds or TestFlight
-releases.
+engine, and a translation with the real model through the app on the iOS simulator. TestFlight builds for internal
+testing are being set up; speed and memory on an iPhone are still to be measured. The app is not on the App Store.
 
 ## Build
 
@@ -48,21 +49,22 @@ open VoxNexusMT.xcodeproj        # or: xcodebuild -scheme VoxNexusMT -destinatio
 
 The engine (`Engine/voxnexus-mt.cpp`) is a git submodule; rebuild it with `scripts/build-engine.sh` after moving the
 submodule. `VoxNexusMT.xcodeproj` is generated from `project.yml` by `xcodegen generate`; edit the spec, not the
-project. To run on an iPhone, choose your team under Signing & Capabilities (the bundle identifier is
-`ai.voxnexus.mt.demo`).
+project. To run on an iPhone, choose your team under Signing & Capabilities for the targets VoxNexusMT and
+VoxNexusMTDownloader. Their bundle identifiers are `ai.voxnexus.mt` and `ai.voxnexus.mt.downloader`, and they share
+the app group `group.ai.voxnexus.mt`; a fork needs identifiers of its own (`project.yml`, `App/Info.plist`).
 
 ### Device requirements
 
 - iPhone with iOS 26 or later. The simulator works on Macs with Apple silicon.
-- Storage: an imported model takes 363 MB in the app's storage (plus the downloaded file until you delete it); an
-  app with a bundled model is about 370 MB.
+- Storage: the model takes 363 MB, whether it comes as the asset pack, bundled (the app is then about 370 MB) or
+  imported (copied into the app's storage; the downloaded file can be deleted afterwards).
 - Memory: not measured on an iPhone yet; the Android app needs about 700 MB while a model is loaded.
 
 ## Model
 
 | repository | contents | for |
 | --- | --- | --- |
-| [voxnexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) | `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB): the Q4_0 model as trained (quantization-aware training), for voxnexus-mt.cpp | the app: download it and import it, or bundle it |
+| [voxnexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) | `VoxNexus-MT-0.6B-Q4_0.gguf` (363 MB): the Q4_0 model as trained (quantization-aware training), for voxnexus-mt.cpp | the app: the asset pack, or download it and import it, or bundle it |
 | [voxnexusai/VoxNexus-MT-0.6B](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B) | BF16 weights in the Hugging Face Transformers format | Transformers; converting to other formats |
 
 Both repositories are gated: sign in to Hugging Face (a free account) and fill in the access form on the model page
@@ -102,7 +104,30 @@ they are missing. `Local.xcconfig` is not committed; `VOXNEXUS_MT_MODEL` can als
 
 Debug builds also load `model.gguf` from the app's Documents folder, which you can fill with Finder (the app's files
 on the connected iPhone) or, on the simulator, with
-`cp model.gguf "$(xcrun simctl get_app_container booted ai.voxnexus.mt.demo data)/Documents/"`.
+`cp model.gguf "$(xcrun simctl get_app_container booted ai.voxnexus.mt data)/Documents/"`.
+
+### TestFlight and App Store builds: the asset pack
+
+These builds do not contain the model. It is an Apple-hosted asset pack (Background Assets) with the ID `model` and
+the essential download policy (`assets/Manifest.json`): iOS downloads it from Apple's servers together with the app,
+so the model is there when the app first opens, and updates it in the background when a new version is uploaded.
+The pack holds what `scripts/bundle-model.sh` puts into the app bundle: the GGUF, `model.json` and the model's
+`LICENSE`, `NOTICE` and `GEMMA_TERMS`. If the download has not finished or failed, the app shows the download
+progress or an error with Retry; importing a model works as in any build.
+
+```sh
+scripts/make-asset-pack.sh VoxNexus-MT-0.6B-GGUF/VoxNexus-MT-0.6B-Q4_0.gguf   # build/asset-pack/model.aar
+ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_FILE=AuthKey.p8 python tools/asc/asc.py upload-asset-pack \
+    build/asset-pack/model.aar                                                 # next version of the pack
+ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_FILE=AuthKey.p8 python tools/asc/asc.py check
+```
+
+The packaging tool comes with Xcode 26 (`xcrun ba-package`); Apple also offers it for Linux. The upload needs an App
+Store Connect team API key (`pip install -r tools/asc/requirements.txt`); `check` shows when the version is ready for
+internal testing. The workflows `.github/workflows/asset-pack.yml` and `.github/workflows/testflight.yml`, started by
+hand, do the same and upload the app; asset pack versions go to App Review before external testing and the App
+Store. Downloads of Apple-hosted asset packs work only in TestFlight and App Store builds, or from a local mock
+server (`xcrun ba-serve`, see Apple's "Testing asset packs locally").
 
 ### License of the model
 
@@ -118,15 +143,16 @@ is derived from T5Gemma 2, so it is also provided under and subject to the
   [voxnexus.ai/community-license/register](https://voxnexus.ai/community-license/register)); larger organizations
   need an Enterprise License (partner@voxnexus.ai);
 - products that use the model commercially show "Powered by VoxNexus";
-- every copy of the model that is passed on, also inside an app, comes with the license, the Gemma Terms of Use and
-  the unmodified NOTICE of the model repository.
+- every copy of the model that is passed on, also inside an app or an asset pack, comes with the license, the Gemma
+  Terms of Use and the unmodified NOTICE of the model repository.
 
 This holds for apps built from this repository with the model as well; the app's own code is under the MIT License.
 
 ## Privacy
 
-The app never connects to the network, collects no data and does not write your texts or translations to storage.
-The details are in [PRIVACY.md](PRIVACY.md); the app shows a summary under About > Privacy.
+The app itself never connects to the network, collects no data and does not write your texts or translations to
+storage; in TestFlight and App Store builds iOS downloads the model from Apple, like the app. The details are in
+[PRIVACY.md](PRIVACY.md); the app shows a summary under About > Privacy.
 
 ## Limitations
 
@@ -140,6 +166,8 @@ The details are in [PRIVACY.md](PRIVACY.md); the app shows a summary under About
 
 - "No model": the app was built without `VOXNEXUS_MT_MODEL`; import `VoxNexus-MT-0.6B-Q4_0.gguf` from
   [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) or rebuild with it.
+- "The model could not be downloaded": the asset pack did not download (no network, or a build that is not from
+  TestFlight or the App Store); tap Retry when online, or import the model.
 - The download on Hugging Face fails or asks for access: sign in and accept the license on the model page; for
   `hf download`, log in with `hf auth login` (or set `HF_TOKEN`).
 - "The model could not be loaded": often a download that was cut off; compare the file with `SHA256SUMS` of the model
@@ -150,7 +178,7 @@ The details are in [PRIVACY.md](PRIVACY.md); the app shows a summary under About
   [Bundle the model in your own build](#bundle-the-model-in-your-own-build).
 - Xcode cannot find `VoxNexusMT.xcframework`: run `scripts/build-engine.sh` first.
 - "Not enough storage": free the space shown in the message; the model is copied once into the app.
-- Logs: Console.app, subsystem `ai.voxnexus.mt.demo`, shows the model load (`VNMT_READY`) and errors.
+- Logs: Console.app, subsystem `ai.voxnexus.mt`, shows the model load (`VNMT_READY`) and errors.
 
 ## Development
 
@@ -173,8 +201,9 @@ The details are in [PRIVACY.md](PRIVACY.md); the app shows a summary under About
 - CI (`.github/workflows/ci.yml`) runs the repository checks and the core tests on Linux, and the engine build, the
   app and the UI tests on a macOS runner. The engine submodule is a public repository, so no secret is needed to
   check it out; the optional secret `HF_TOKEN` (an account that accepted the model license) adds the test with the
-  real model. `.github/workflows/bench.yml`, started by hand, measures the engine with the real model on the macOS
-  runner itself.
+  real model. Started by hand: `bench.yml` measures the engine with the real model on the macOS runner itself;
+  `asset-pack.yml` uploads the model's asset pack and `testflight.yml` the app to App Store Connect (secrets
+  `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`).
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as described in
 [SECURITY.md](SECURITY.md).

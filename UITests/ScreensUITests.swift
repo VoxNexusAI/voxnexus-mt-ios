@@ -80,6 +80,25 @@ final class ScreensUITests: XCTestCase {
     }
 
     @MainActor
+    func testDownloadsTheModelWithTheApp() {
+        // the fake asset pack fails its first download after 1.5 s and takes 3 s for the second
+        let app = launch("download")
+        waitFor(app, "vnmt.status", label: "Downloading model")
+        waitFor(app, "vnmt.error", label: "The model could not be downloaded")
+        element(app, "vnmt.retry").tap()
+        waitFor(app, "vnmt.status", label: "Downloading model")
+        screenshot(app, "downloading")
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.about").tap()
+        let source = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Apple-hosted asset pack v1")).firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 10))
+        element(app, "vnmt.licenses").tap()
+        let terms = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Model: license")).firstMatch
+        XCTAssertTrue(terms.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testSimplifiedChineseUi() {
         let app = launch(language: "zh-Hans", locale: "zh_CN")
         waitFor(app, "vnmt.status", label: "\u{5c31}\u{7eea}")

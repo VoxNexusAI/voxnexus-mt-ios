@@ -331,6 +331,28 @@
         }
       }
     },
+    "about_source_hosted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-hosted asset pack"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 托管的资源包"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 託管的資源包"
+          }
+        }
+      }
+    },
     "about_source_imported" : {
       "localizations" : {
         "en" : {
@@ -648,6 +670,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型檔案不完整或已損毀。"
+          }
+        }
+      }
+    },
+    "error_download" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model could not be downloaded. Check the network connection and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法下载模型。请检查网络连接后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法下載模型。請檢查網路連線後重試。"
           }
         }
       }
@@ -1563,6 +1607,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已達輸出上限"
+          }
+        }
+      }
+    },
+    "status_downloading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading model %1$lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载模型 %1$lld%%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下載模型 %1$lld%%"
           }
         }
       }

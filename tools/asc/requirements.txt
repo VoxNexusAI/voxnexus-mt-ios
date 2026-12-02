@@ -1,0 +1,2 @@
+# tools/asc/asc.py (ES256 tokens for the App Store Connect API)
+PyJWT[crypto]==2.15.1

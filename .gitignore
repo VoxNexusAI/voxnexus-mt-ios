@@ -28,3 +28,6 @@ key.json
 # Python
 .venv*/
 __pycache__/
+
+# App Store Connect API keys
+*.p8

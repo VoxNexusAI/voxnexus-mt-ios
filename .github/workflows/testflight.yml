@@ -1,0 +1,76 @@
+name: TestFlight
+# Archives the app (Release, without a bundled model: TestFlight builds get it as the Apple-hosted asset pack, see
+# asset-pack.yml), signs it with Xcode's automatic signing through the App Store Connect API key and uploads it to
+# TestFlight. The build number is the run number of this workflow. By hand only.
+#
+# Secrets: APPLE_TEAM_ID, and ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8: a team API key with the Admin role, which
+# automatic signing needs to create certificates and profiles.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+jobs:
+  upload:
+    name: Archive and upload to TestFlight
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - name: Versions
+        id: versions
+        run: |
+          xcodebuild -version
+          echo "engine=$(git -C Engine/voxnexus-mt.cpp rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: engine-cache
+        with:
+          path: Engine/build/VoxNexusMT.xcframework
+          key: engine-${{ steps.versions.outputs.engine }}-${{ hashFiles('Engine/CMakeLists.txt', 'scripts/build-engine.sh') }}
+      - name: Engine (iOS device and simulator)
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: scripts/build-engine.sh
+      - name: Archive and upload
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID"
+                -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -configuration Release \
+              -destination 'generic/platform=iOS' -archivePath build/VoxNexusMT.xcarchive "${auth[@]}" \
+              DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > build-archive.log 2>&1 \
+              || { grep -E "error:|warning: .*sign" build-archive.log; tail -n 40 build-archive.log; exit 1; }
+          app=build/VoxNexusMT.xcarchive/Products/Applications/VoxNexusMT.app
+          test ! -e "$app/models"
+          test -d "$app/Extensions/VoxNexusMTDownloader.appex"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Info.plist"
+          cat > build/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key><string>app-store-connect</string>
+              <key>destination</key><string>upload</string>
+              <key>teamID</key><string>$APPLE_TEAM_ID</string>
+              <key>signingStyle</key><string>automatic</string>
+              <key>uploadSymbols</key><true/>
+              <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/VoxNexusMT.xcarchive -exportOptionsPlist build/ExportOptions.plist \
+              -exportPath build/export "${auth[@]}" 2>&1 | tail -n 40
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

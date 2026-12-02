@@ -1,0 +1,19 @@
+{
+    "assetPackID": "model",
+    "downloadPolicy": {
+        "essential": {
+            "installationEventTypes": [
+                "firstInstallation",
+                "subsequentUpdate"
+            ]
+        }
+    },
+    "fileSelectors": [
+        {
+            "directory": "models"
+        }
+    ],
+    "platforms": [
+        "iOS"
+    ]
+}

@@ -13,12 +13,15 @@ VOXNEXUS_MT_LIB=$PWD/Engine/build/host/bin VOXNEXUS_MT_MODEL=<model.gguf> swift 
 scripts/build-engine.sh                         # macOS + Xcode: Engine/build/VoxNexusMT.xcframework
 xcodegen generate                               # after editing project.yml (VoxNexusMT.xcodeproj is generated)
 xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination 'platform=iOS Simulator,name=iPhone 17'
-flake8 tools/
+flake8 tools/ scripts/
 python tools/brand/make_brand.py --check        # title font covers the UI strings
+scripts/make-asset-pack.sh <model.gguf>         # the model's asset pack, build/asset-pack/model.aar
+python tools/asc/asc.py check                   # App Store Connect, read only (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE)
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same; the iOS job needs a macOS runner, whose minutes are scarce: verify
-what can be verified with `swift test` first.
+what can be verified with `swift test` first. `asset-pack.yml` and `testflight.yml` (by hand) upload the model's
+asset pack and the app to App Store Connect.
 
 ## Architecture
 
@@ -29,7 +32,10 @@ Read [docs/architecture.md](docs/architecture.md) first. The things that are eas
 - `voxnexus_mt_translate_stream` resets the engine's cancel flag at the start of each call; `Translator` therefore
   also uses a per-call flag checked in the streaming callback. Engine calls run on `Translator.engine` only.
 - Logic that can be tested without SwiftUI belongs in `Core/` (TranslateModel, EngineRepository, ModelStore,
-  Translator); `App/` holds views.
+  Translator); `App/` holds views and the Background Assets binding (`AppleHostedModel`).
+- The model's asset pack: ID `model` (`AppleHostedModel.assetPackID`, `assets/Manifest.json`, `tools/asc/asc.py`);
+  an archived pack ID can never be used again. The app and `Downloader/` (the downloader extension) share the app
+  group `group.ai.voxnexus.mt` (`project.yml`, `BAAppGroupID` in `App/Info.plist`).
 - UI strings: `App/Resources/Localizable.xcstrings`, keys as in the Android app; look them up with `L.s`. After
   editing strings rerun `tools/brand/make_brand.py --serif ... --bold ...`. Never use the Song serif for user text,
   translations or language names.
@@ -44,8 +50,9 @@ Read [docs/architecture.md](docs/architecture.md) first. The things that are eas
   `Local.xcconfig` and keys are ignored).
 - Commits by external contributors carry a DCO sign-off and disclose AI use in the pull request (CONTRIBUTING.md).
 - The model weights fall under the VoxNexus MT Community License 1.0 and the Gemma Terms of Use (NOTICE, README). A
-  bundled model needs `LICENSE`, `NOTICE` and `GEMMA_TERMS` of the model repository next to the GGUF; the build copies
-  them unchanged to `models/` and fails without them.
+  bundled model and the asset pack need `LICENSE`, `NOTICE` and `GEMMA_TERMS` of the model repository next to the
+  GGUF; `scripts/bundle-model.sh` and `scripts/make-asset-pack.sh` copy them unchanged to `models/` and fail without
+  them.
 - A new dependency, framework, font or asset needs its license notice in `licenses/`, NOTICE and
   `OpenSource.components`. Keep PRIVACY.md and `App/PrivacyInfo.xcprivacy` true when the app starts storing or
   logging anything new.

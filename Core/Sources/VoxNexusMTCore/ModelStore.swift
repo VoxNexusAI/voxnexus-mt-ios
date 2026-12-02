@@ -7,7 +7,7 @@ import Glibc
 
 /// A model file ready to be loaded.
 public struct PreparedModel: Equatable, Sendable {
-    public enum Source: String, Sendable { case imported, bundled, pushed }
+    public enum Source: String, Sendable { case imported, bundled, pushed, hosted }
 
     public var url: URL
     public var name: String
@@ -15,19 +15,26 @@ public struct PreparedModel: Equatable, Sendable {
     public var source: Source
     /// Time spent copying the model into private storage, 0 when it was already in place.
     public var copyMs: Int64
+    /// The model's terms that came with it (bundled or hosted model): file name (`ModelStore.termFiles`) to file.
+    public var terms: [String: URL]
+    /// Version of the hosted asset pack, nil for other sources.
+    public var version: Int?
 
-    public init(url: URL, name: String, sizeBytes: Int64, source: Source, copyMs: Int64) {
+    public init(url: URL, name: String, sizeBytes: Int64, source: Source, copyMs: Int64, terms: [String: URL] = [:],
+                version: Int? = nil) {
         self.url = url
         self.name = name
         self.sizeBytes = sizeBytes
         self.source = source
         self.copyMs = copyMs
+        self.terms = terms
+        self.version = version
     }
 }
 
 /// Why no model could be prepared; the UI maps `kind` to a message.
 public struct ModelError: Error, Equatable, CustomStringConvertible, Sendable {
-    public enum Kind: String, Sendable { case noModel, notEnoughSpace, notGGUF, damaged, io }
+    public enum Kind: String, Sendable { case noModel, notEnoughSpace, notGGUF, damaged, io, download }
 
     public var kind: Kind
     public var bytes: Int64
@@ -40,12 +47,24 @@ public struct ModelError: Error, Equatable, CustomStringConvertible, Sendable {
     public var description: String { "model: \(kind.rawValue) (\(bytes) bytes)" }
 }
 
+/// A model the system downloads for the app: on iOS an Apple-hosted asset pack (Background Assets). Its files are laid
+/// out like the bundled `models` folder: `models/model.json`, the GGUF it names and the model's terms.
+public protocol HostedModel: Sendable {
+    /// Makes the files available on the device, downloading them if needed; `onProgress` gets the share done, 0...1.
+    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws
+    /// The local file for a path in the asset pack, e.g. `models/model.json`; valid for the life of the process.
+    func url(for path: String) throws -> URL
+    /// Version of the files on the device, nil when unknown.
+    func localVersion() -> Int?
+}
+
 /// Finds the model to load, in this order:
 /// 1. debug builds only: `model.gguf` copied into the app's Documents folder (Finder or `xcrun simctl`), to try
 ///    another model without rebuilding
 /// 2. a model the user imported with the file picker (`importModel`)
 /// 3. the model bundled in the app (`models/` in the app bundle), loaded in place
-/// Otherwise `prepare` throws `ModelError.Kind.noModel`.
+/// Otherwise `prepare` throws `ModelError.Kind.noModel`, and `EngineRepository` falls back to
+/// 4. the hosted model (`hosted`), which the system downloads with the app; `hostedModel()` reads it once it is local.
 public final class ModelStore: @unchecked Sendable {
     /// Private storage for an imported model; not backed up.
     public let dir: URL
@@ -53,16 +72,20 @@ public final class ModelStore: @unchecked Sendable {
     public let pushed: URL?
     /// The `models` folder of the app bundle, with model.json written by scripts/bundle-model.sh.
     public let bundled: URL?
+    /// The model the system downloads for the app (Apple-hosted asset pack), if the app has one.
+    public let hosted: HostedModel?
     private let freeSpace: (URL) -> Int64?
     private let clock: () -> UInt64
 
     public init(
-        dir: URL, pushed: URL?, bundled: URL?, freeSpace: @escaping (URL) -> Int64? = ModelStore.availableCapacity,
+        dir: URL, pushed: URL?, bundled: URL?, hosted: HostedModel? = nil,
+        freeSpace: @escaping (URL) -> Int64? = ModelStore.availableCapacity,
         clock: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }
     ) {
         self.dir = dir
         self.pushed = pushed
         self.bundled = bundled
+        self.hosted = hosted
         self.freeSpace = freeSpace
         self.clock = clock
     }
@@ -124,16 +147,38 @@ public final class ModelStore: @unchecked Sendable {
 
     /// The bundled model is read in place: the app bundle is signed, and the engine maps the file.
     private func bundledModel() throws -> PreparedModel {
-        guard let dir = bundled,
-              let data = try? Data(contentsOf: dir.appendingPathComponent("model.json")),
+        guard let dir = bundled else { throw ModelError(.noModel) }
+        return try manifestModel(source: .bundled, missing: .noModel) { dir.appendingPathComponent($0) }
+    }
+
+    /// The hosted model, read in place once `hosted.ensureLocal` has returned; throws `damaged` when its files are
+    /// incomplete.
+    public func hostedModel() throws -> PreparedModel {
+        guard let hosted else { throw ModelError(.noModel) }
+        var model = try manifestModel(source: .hosted, missing: .damaged) { try hosted.url(for: "models/" + $0) }
+        model.version = hosted.localVersion()
+        return model
+    }
+
+    /// A model described by `model.json` in a `models` folder whose files `resolve` finds; `missing` is the error when
+    /// there is no readable manifest.
+    private func manifestModel(source: PreparedModel.Source, missing: ModelError.Kind,
+                               resolve: (String) throws -> URL) throws -> PreparedModel {
+        guard let manifestURL = try? resolve("model.json"),
+              let data = try? Data(contentsOf: manifestURL),
               let manifest = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let file = manifest["file"] as? String,
               let expected = (manifest["size"] as? NSNumber)?.int64Value
-        else { throw ModelError(.noModel) }
-        let url = dir.appendingPathComponent(file)
-        guard let size = Self.size(of: url), size == expected else { throw ModelError(.damaged, bytes: expected) }
+        else { throw ModelError(missing) }
+        guard let url = try? resolve(file), let size = Self.size(of: url), size == expected else {
+            throw ModelError(.damaged, bytes: expected)
+        }
+        var terms: [String: URL] = [:]
+        for name in Self.termFiles {
+            if let u = try? resolve(name), Self.size(of: u) != nil { terms[name] = u }
+        }
         let name = manifest["name"] as? String ?? file
-        return PreparedModel(url: url, name: name, sizeBytes: size, source: .bundled, copyMs: 0)
+        return PreparedModel(url: url, name: name, sizeBytes: size, source: source, copyMs: 0, terms: terms)
     }
 
     private func createDir() throws {
@@ -213,6 +258,8 @@ public final class ModelStore: @unchecked Sendable {
         return Int64(size)
     }
 
+    /// The model's terms that go with every copy of it (VoxNexus MT Community License 1.0, section 5.1).
+    public static let termFiles = ["LICENSE", "NOTICE", "GEMMA_TERMS"]
     static let imported = "imported.gguf"
     static let importedInfo = "imported.json"
     static let spaceMargin: Int64 = 64 << 20

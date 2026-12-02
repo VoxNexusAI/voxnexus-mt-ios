@@ -11,9 +11,14 @@ public struct EngineInfo: Equatable, Sendable {
     public var languages: [String]
     public var copyMs: Int64
     public var initMs: Int64
+    /// Version of the hosted asset pack, nil for other sources.
+    public var modelVersion: Int?
+    /// The model's terms that came with it: file name (`ModelStore.termFiles`) to file.
+    public var modelTerms: [String: URL]
 
     public init(modelName: String, modelBytes: Int64, modelSource: PreparedModel.Source, engineVersion: String,
-                cpuVariant: String, languages: [String], copyMs: Int64, initMs: Int64) {
+                cpuVariant: String, languages: [String], copyMs: Int64, initMs: Int64, modelVersion: Int? = nil,
+                modelTerms: [String: URL] = [:]) {
         self.modelName = modelName
         self.modelBytes = modelBytes
         self.modelSource = modelSource
@@ -22,15 +27,19 @@ public struct EngineInfo: Equatable, Sendable {
         self.languages = languages
         self.copyMs = copyMs
         self.initMs = initMs
+        self.modelVersion = modelVersion
+        self.modelTerms = modelTerms
     }
 }
 
 public enum ModelState {
     /// Copying a model the user picked, progress in 0...1.
     case importing(Double)
+    /// The system is downloading the hosted model, progress in 0...1.
+    case downloading(Double)
     case loading
     case ready(Translator, EngineInfo)
-    /// No bundled, imported or pushed model: the user has to import one.
+    /// No bundled, imported, pushed or hosted model: the user has to import one.
     case noModel
     case failed(Error)
 
@@ -120,16 +129,7 @@ public final class EngineRepository {
         let previous = state
         do {
             state = importing ? .importing(0) : .loading
-            let store = self.store
-            let model = try await perform(on: .global(qos: .userInitiated)) {
-                try prepare(store) { progress in
-                    DispatchQueue.main.async {
-                        MainActor.assumeIsolated {
-                            if case .importing = self.state { self.state = .importing(progress) }
-                        }
-                    }
-                }
-            }
+            let model = try await prepared(importing: importing, prepare)
             state = .loading
             // free the old model first: two of them may not fit in memory
             if let old = previous.translator {
@@ -149,10 +149,12 @@ public final class EngineRepository {
                 cpuVariant: engine.cpuVariant,
                 languages: translator.languages,
                 copyMs: model.copyMs,
-                initMs: Int64((DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000)
+                initMs: Int64((DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000),
+                modelVersion: model.version,
+                modelTerms: model.terms
             )
             log("VNMT_READY {\"model\":\"\(info.modelName)\",\"bytes\":\(info.modelBytes),"
-                + "\"source\":\"\(info.modelSource.rawValue)\",\"copy_ms\":\(info.copyMs),\"init_ms\":\(info.initMs),"
+                + "\"source\":\"\(info.modelSource.rawValue)\",\"version\":\(info.modelVersion ?? 0),\"copy_ms\":\(info.copyMs),\"init_ms\":\(info.initMs),"
                 + "\"cpu_variant\":\"\(info.cpuVariant)\",\"engine\":\"\(info.engineVersion)\","
                 + "\"languages\":\(info.languages.count)}")
             state = .ready(translator, info)
@@ -168,6 +170,39 @@ public final class EngineRepository {
             } else {
                 state = .failed(error)
             }
+        }
+    }
+
+    /// The model `prepare` finds; when there is none, the hosted model, which may first have to be downloaded.
+    private func prepared(importing: Bool, _ prepare: @escaping Prepare) async throws -> PreparedModel {
+        let store = self.store
+        do {
+            return try await perform(on: .global(qos: .userInitiated)) {
+                try prepare(store) { progress in
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            if case .importing = self.state { self.state = .importing(progress) }
+                        }
+                    }
+                }
+            }
+        } catch let e as ModelError where e.kind == .noModel && !importing {
+            guard let hosted = store.hosted else { throw e }
+            state = .downloading(0)
+            do {
+                try await hosted.ensureLocal { progress in
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            if case .downloading = self.state { self.state = .downloading(min(max(progress, 0), 1)) }
+                        }
+                    }
+                }
+            } catch {
+                log("VNMT_FAILED model download: \(error)")
+                throw ModelError(.download)
+            }
+            state = .loading
+            return try await perform(on: .global(qos: .userInitiated)) { try store.hostedModel() }
         }
     }
 

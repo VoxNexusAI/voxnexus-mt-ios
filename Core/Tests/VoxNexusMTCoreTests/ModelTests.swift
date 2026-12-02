@@ -14,6 +14,30 @@ struct FakeEngine: EngineFactory {
     }
 }
 
+/// A hosted model whose files are in a folder; the download fails while `failing` is set.
+final class FakeHosted: HostedModel, @unchecked Sendable {
+    struct Offline: Error {}
+
+    let root: URL
+    var failing = false
+    private(set) var downloads = 0
+
+    init(root: URL) {
+        self.root = root
+    }
+
+    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws {
+        downloads += 1
+        onProgress(0.5)
+        if failing { throw Offline() }
+        onProgress(1)
+    }
+
+    func url(for path: String) throws -> URL { root.appendingPathComponent(path) }
+
+    func localVersion() -> Int? { 3 }
+}
+
 @MainActor
 final class ModelTests: XCTestCase {
     private var dir: URL!
@@ -33,9 +57,10 @@ final class ModelTests: XCTestCase {
         return url
     }
 
-    private func model(pushed: URL? = nil, engine: FakeEngine = FakeEngine()) -> TranslateModel {
+    private func model(pushed: URL? = nil, hosted: HostedModel? = nil,
+                       engine: FakeEngine = FakeEngine()) -> TranslateModel {
         let store = ModelStore(dir: dir.appendingPathComponent("models"), pushed: pushed, bundled: nil,
-                               freeSpace: { _ in nil })
+                               hosted: hosted, freeSpace: { _ in nil })
         return TranslateModel(engine: EngineRepository(store: store, engine: engine), settings: MemorySettings())
     }
 
@@ -123,14 +148,76 @@ final class ModelTests: XCTestCase {
     }
 
     func testFindsABundledModel() throws {
-        let bundled = dir.appendingPathComponent("bundle/models")
-        try FileManager.default.createDirectory(at: bundled, withIntermediateDirectories: true)
-        try Data("GGUF1234".utf8).write(to: bundled.appendingPathComponent("voxnexus-mt.gguf"))
-        try Data(#"{"file":"voxnexus-mt.gguf","name":"VoxNexus-MT-0.6B-Q4_0.gguf","size":8}"#.utf8)
-            .write(to: bundled.appendingPathComponent("model.json"))
+        let bundled = try modelsFolder("bundle/models")
         let model = try ModelStore(dir: dir.appendingPathComponent("models"), pushed: nil, bundled: bundled).prepare()
         XCTAssertEqual(.bundled, model.source)
         XCTAssertEqual("VoxNexus-MT-0.6B-Q4_0.gguf", model.name)
+        XCTAssertEqual(bundled.appendingPathComponent("NOTICE"), model.terms["NOTICE"])
+        XCTAssertNil(model.version)
+    }
+
+    /// A `models` folder as scripts/bundle-model.sh and scripts/make-asset-pack.sh lay it out.
+    private func modelsFolder(_ path: String, terms: Bool = true) throws -> URL {
+        let models = dir.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: models, withIntermediateDirectories: true)
+        try Data("GGUF1234".utf8).write(to: models.appendingPathComponent("voxnexus-mt.gguf"))
+        try Data(#"{"file":"voxnexus-mt.gguf","name":"VoxNexus-MT-0.6B-Q4_0.gguf","size":8}"#.utf8)
+            .write(to: models.appendingPathComponent("model.json"))
+        if terms {
+            for name in ModelStore.termFiles {
+                try Data("terms".utf8).write(to: models.appendingPathComponent(name))
+            }
+        }
+        return models
+    }
+
+    func testDownloadsTheHostedModel() async throws {
+        _ = try modelsFolder("pack/models")
+        let hosted = FakeHosted(root: dir.appendingPathComponent("pack"))
+        let m = model(hosted: hosted)
+        m.engine.start()
+        await m.engine.idle()
+        let info = try XCTUnwrap(m.engine.state.info, "\(m.engine.state)")
+        XCTAssertEqual(.hosted, info.modelSource)
+        XCTAssertEqual("VoxNexus-MT-0.6B-Q4_0.gguf", info.modelName)
+        XCTAssertEqual(3, info.modelVersion)
+        XCTAssertEqual(Set(ModelStore.termFiles), Set(info.modelTerms.keys))
+        XCTAssertEqual(1, hosted.downloads)
+    }
+
+    func testAFailedDownloadCanBeRetried() async throws {
+        _ = try modelsFolder("pack/models")
+        let hosted = FakeHosted(root: dir.appendingPathComponent("pack"))
+        hosted.failing = true
+        let m = model(hosted: hosted)
+        m.engine.start()
+        await m.engine.idle()
+        guard case let .failed(error) = m.engine.state else { return XCTFail("\(m.engine.state)") }
+        XCTAssertEqual("error_download", Messages.model(error).key)
+        hosted.failing = false
+        m.retryModel()
+        await m.engine.idle()
+        XCTAssertEqual(.hosted, m.engine.state.info?.modelSource)
+        XCTAssertEqual(2, hosted.downloads)
+    }
+
+    func testAnIncompleteHostedModelIsDamaged() async throws {
+        let models = try modelsFolder("pack/models")
+        try FileManager.default.removeItem(at: models.appendingPathComponent("voxnexus-mt.gguf"))
+        let m = model(hosted: FakeHosted(root: dir.appendingPathComponent("pack")))
+        m.engine.start()
+        await m.engine.idle()
+        guard case let .failed(error) = m.engine.state else { return XCTFail("\(m.engine.state)") }
+        XCTAssertEqual("error_damaged", Messages.model(error).key)
+    }
+
+    func testAModelOnTheDeviceNeedsNoDownload() async throws {
+        let hosted = FakeHosted(root: dir.appendingPathComponent("pack"))
+        let m = model(pushed: try file("model.gguf", "GGUF...."), hosted: hosted)
+        m.engine.start()
+        await m.engine.idle()
+        XCTAssertEqual(.pushed, m.engine.state.info?.modelSource)
+        XCTAssertEqual(0, hosted.downloads)
     }
 
     func testKeepsTheSettingsInAFile() {

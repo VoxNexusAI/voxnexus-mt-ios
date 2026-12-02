@@ -21,7 +21,7 @@ enum AppInfo {
 }
 
 enum AppSetup {
-    private static let logger = Logger(subsystem: "ai.voxnexus.mt.demo", category: "VNMT")
+    private static let logger = Logger(subsystem: "ai.voxnexus.mt", category: "VNMT")
 
     /// The system log holds the model load, timings and error codes, never the user's texts (PRIVACY.md); only the
     /// debug-only test cases log their texts.
@@ -58,7 +58,8 @@ enum AppSetup {
         let store = ModelStore(
             dir: support.appendingPathComponent("models"),
             pushed: pushed,
-            bundled: Bundle.main.url(forResource: "models", withExtension: nil)
+            bundled: Bundle.main.url(forResource: "models", withExtension: nil),
+            hosted: AppleHostedModel()
         )
         let engine = EngineRepository(store: store, engine: NativeEngine(), log: log)
         return TranslateModel(engine: engine, settings: FileSettings(url: support.appendingPathComponent("settings.json")),
@@ -84,25 +85,71 @@ enum AppSetup {
 }
 
 #if DEBUG
-/// Debug builds only: the engine and model store the UI tests run against (VNMT_UI_TEST = ready, noModel or failed).
-/// The fake "translates" a few known sentences and upper-cases everything else, one character at a time; a text
-/// with "slow" in it streams slowly, one with "fail" in it fails halfway.
+/// Debug builds only: the engine and model store the UI tests run against (VNMT_UI_TEST = ready, noModel, failed or
+/// download). The fake "translates" a few known sentences and upper-cases everything else, one character at a time; a
+/// text with "slow" in it streams slowly, one with "fail" in it fails halfway. In the download mode the model comes
+/// from a fake asset pack.
 enum UITestFakes {
     static func make(_ mode: String) -> (ModelStore, EngineFactory) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vnmt-ui-test")
-        try? FileManager.default.removeItem(at: dir)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("vnmt-ui-test")
+        try? fm.removeItem(at: dir)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         var pushed: URL?
-        if mode != "noModel" {
+        var hosted: HostedModel?
+        switch mode {
+        case "noModel":
+            break
+        case "download":
+            let models = dir.appendingPathComponent("pack/models")
+            try? fm.createDirectory(at: models, withIntermediateDirectories: true)
+            try? Data("GGUF".utf8).write(to: models.appendingPathComponent("voxnexus-mt.gguf"))
+            try? Data(#"{"file":"voxnexus-mt.gguf","name":"VoxNexus-MT-0.6B-Q4_0.gguf","size":4}"#.utf8)
+                .write(to: models.appendingPathComponent("model.json"))
+            for name in ModelStore.termFiles {
+                try? Data("\(name) of the model".utf8).write(to: models.appendingPathComponent(name))
+            }
+            hosted = FakeHosted(root: dir.appendingPathComponent("pack"))
+        default:
             let file = dir.appendingPathComponent("VoxNexus-MT-0.6B-Q4_0.gguf")
             try? Data("GGUF".utf8).write(to: file)
             pushed = file
         }
-        let store = ModelStore(dir: dir.appendingPathComponent("models"), pushed: pushed, bundled: nil)
+        let store = ModelStore(dir: dir.appendingPathComponent("models"), pushed: pushed, bundled: nil,
+                               hosted: hosted)
         let failure = mode == "failed"
             ? VoxNexusMtError(status: Status.modelUnsupported, message: "model unsupported: architecture 'llama'")
             : nil
         return (store, FakeEngine(failure: failure))
+    }
+
+    /// An asset pack whose first download fails after 1.5 s; later ones take 3 s.
+    final class FakeHosted: HostedModel, @unchecked Sendable {
+        struct Offline: Error {}
+
+        let root: URL
+        private let lock = NSLock()
+        private var attempts = 0
+
+        init(root: URL) {
+            self.root = root
+        }
+
+        func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws {
+            let attempt = lock.withLock {
+                attempts += 1
+                return attempts
+            }
+            for step in 1...10 {
+                try await Task.sleep(nanoseconds: 300_000_000)
+                if attempt == 1 && step == 5 { throw Offline() }
+                onProgress(Double(step) / 10)
+            }
+        }
+
+        func url(for path: String) throws -> URL { root.appendingPathComponent(path) }
+
+        func localVersion() -> Int? { 1 }
     }
 
     struct FakeEngine: EngineFactory {

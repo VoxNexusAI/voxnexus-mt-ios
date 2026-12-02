@@ -191,11 +191,12 @@ struct AboutScreen: View {
             rows.append((L.s("about_model_size"), L.s("unit_mb", String(i.modelBytes >> 20))))
             let source: String
             switch i.modelSource {
-            case .bundled: source = "about_source_bundled"
-            case .imported: source = "about_source_imported"
-            case .pushed: source = "about_source_pushed"
+            case .bundled: source = L.s("about_source_bundled")
+            case .imported: source = L.s("about_source_imported")
+            case .pushed: source = L.s("about_source_pushed")
+            case .hosted: source = L.s("about_source_hosted") + (i.modelVersion.map { " v\($0)" } ?? "")
             }
-            rows.append((L.s("about_model_source"), L.s(source)))
+            rows.append((L.s("about_model_source"), source))
             rows.append((L.s("about_cpu"), i.cpuVariant))
             rows.append((L.s("about_languages"), String(i.languages.count)))
             rows.append((L.s("about_load_time"), L.s("unit_ms", String(i.copyMs + i.initMs))))
@@ -254,12 +255,14 @@ private struct ActionRow: View {
     }
 }
 
-/// A component shipped in the app and the license text bundled for it.
+/// A component shipped in the app and the license text that comes with it.
 struct OssComponent: Identifiable {
     let name: String
     let license: String
-    /// path of the text in the app bundle
+    /// path of the text in the app bundle, or for the model's terms their file name (ModelStore.termFiles)
     let path: String
+    /// the text's file when it is not in the app bundle: the model's terms of a hosted model
+    var url: URL?
     var id: String { name }
 }
 
@@ -280,13 +283,12 @@ enum OpenSource {
                      path: "licenses/NotoSerifCJK-OFL.txt"),
     ]
 
-    /// The terms that come with a model bundled at build time, copied from the model repository by
-    /// scripts/bundle-model.sh (VoxNexus MT Community License 1.0, section 5.1). Shown only when present.
+    /// The terms that come with the model (VoxNexus MT Community License 1.0, section 5.1), copied unchanged from
+    /// the model repository by scripts/bundle-model.sh or scripts/make-asset-pack.sh. Shown only when present.
     static let modelTerms = [
-        OssComponent(name: "Bundled model: license", license: "VoxNexus MT Community License 1.0",
-                     path: "models/LICENSE"),
-        OssComponent(name: "Bundled model: notice", license: "NOTICE of the model repository", path: "models/NOTICE"),
-        OssComponent(name: "Bundled model: Gemma", license: "Gemma Terms of Use", path: "models/GEMMA_TERMS"),
+        OssComponent(name: "Model: license", license: "VoxNexus MT Community License 1.0", path: "LICENSE"),
+        OssComponent(name: "Model: notice", license: "NOTICE of the model repository", path: "NOTICE"),
+        OssComponent(name: "Model: Gemma", license: "Gemma Terms of Use", path: "GEMMA_TERMS"),
     ]
 
     static func url(_ path: String) -> URL? {
@@ -295,12 +297,20 @@ enum OpenSource {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    static var entries: [OssComponent] {
-        components + modelTerms.filter { url($0.path) != nil }
+    /// `terms`: the terms of the loaded model; without a loaded model, those of a bundled one.
+    static func entries(terms: [String: URL]) -> [OssComponent] {
+        components + modelTerms.compactMap { comp -> OssComponent? in
+            guard let file = terms[comp.path] ?? OpenSource.url("models/" + comp.path) else { return nil }
+            var c = comp
+            c.url = file
+            return c
+        }
     }
 }
 
 struct LicensesScreen: View {
+    /// the terms of the loaded model (EngineInfo.modelTerms)
+    let modelTerms: [String: URL]
     let onBack: () -> Void
     @Environment(\.vox) private var c
     @State private var open: String?
@@ -314,7 +324,7 @@ struct LicensesScreen: View {
                         .voxStyle(.subtitle)
                         .foregroundStyle(c.muted)
                         .padding(.bottom, 16)
-                    ForEach(OpenSource.entries) { comp in
+                    ForEach(OpenSource.entries(terms: modelTerms)) { comp in
                         VoxCard(padding: 0) {
                             Button {
                                 open = open == comp.name ? nil : comp.name
@@ -331,7 +341,7 @@ struct LicensesScreen: View {
                             .buttonStyle(VoxPressStyle())
                             .accessibilityAddTraits(open == comp.name ? .isSelected : [])
                             if open == comp.name {
-                                Text(licenseText(comp.path))
+                                Text(licenseText(comp))
                                     .font(.system(size: 11, design: .monospaced))
                                     .lineSpacing(3)
                                     .foregroundStyle(c.muted)
@@ -354,10 +364,10 @@ struct LicensesScreen: View {
         .accessibilityIdentifier("vnmt.licensesPage")
     }
 
-    private func licenseText(_ path: String) -> String {
-        guard let url = OpenSource.url(path), let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return "\(path) is missing from this build."
-        }
+    private func licenseText(_ comp: OssComponent) -> String {
+        guard let url = comp.url ?? OpenSource.url(comp.path),
+              let text = try? String(contentsOf: url, encoding: .utf8)
+        else { return "\(comp.path) is missing from this build." }
         return text
     }
 }

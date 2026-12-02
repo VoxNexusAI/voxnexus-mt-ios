@@ -7,6 +7,8 @@ app (voxnexus-mt-android): the same screens, design tokens, strings, translation
 App/ (SwiftUI)                 RootView: navigation, file importer, clipboard, toast
   Screens/, Components/,       HomeScreen, LanguagePickerScreen, AboutScreen, LicensesScreen
   Theme/                       VoxTheme: colors, sizes and type of the Android app
+  AppleHostedModel             the model's Apple-hosted asset pack (Background Assets), a HostedModel
+Downloader/                    downloader extension of the asset pack (StoreDownloaderExtension)
         |
 Core/ (Swift package)
   VoxNexusMTCore               TranslateModel (state of the translate screen) -> EngineRepository (model state)
@@ -51,8 +53,16 @@ at spaces. The pieces are joined without spaces for Chinese, Japanese, Thai, Lao
 
 In this order: `Documents/model.gguf` (debug builds only), an imported file (copied to Application Support/models,
 excluded from backups, with `imported.json`), the model bundled in the app (`models/` with `model.json`, written by
-`scripts/bundle-model.sh`, loaded in place). An import checks the GGUF magic and the free space, copies through a
-temporary file and replaces the earlier import; a bad import keeps the model that was loaded.
+`scripts/bundle-model.sh`, loaded in place), and when there is none of these the hosted model. An import checks the
+GGUF magic and the free space, copies through a temporary file and replaces the earlier import; a bad import keeps
+the model that was loaded.
+
+The hosted model is the Apple-hosted asset pack `model` (`AppleHostedModel`, `scripts/make-asset-pack.sh`), laid
+out like the bundled `models/`. iOS downloads it with the app (essential download policy); `EngineRepository` calls
+`HostedModel.ensureLocal` (state `downloading` with the progress, `failed` with `ModelError.download` and Retry) and
+then reads it in place. The engine opens the GGUF by path: `AssetPackManager.url(for:)`, or the path of a descriptor
+that Background Assets opens. A bundled or hosted model brings its terms (`PreparedModel.terms`), which the licenses
+page shows. The app and the downloader extension share the app group `group.ai.voxnexus.mt`.
 
 ## Settings and privacy
 
@@ -74,5 +84,6 @@ or logged in release builds. See PRIVACY.md and `App/PrivacyInfo.xcprivacy`.
 - `Core/Tests/VoxNexusMTCoreTests`: the Android app's JVM tests (Translator, Segmenter, LanguagePair, Stats,
   Languages, test cases) plus the model store, the repository and the view model with a fake engine.
 - `Core/Tests/VoxNexusMTEngineTests`: the real engine and model (`VOXNEXUS_MT_MODEL`), with `tools/cases.tsv`.
-- `UITests`: the screens on the simulator against the fake engine of debug builds (`VNMT_UI_TEST`), with
-  screenshots; accessibility identifiers are the Android app's `vnmt.*` test tags.
+- `UITests`: the screens on the simulator against the fake engine of debug builds (`VNMT_UI_TEST`; the `download`
+  mode has a fake asset pack), with screenshots; accessibility identifiers are the Android app's `vnmt.*` test tags.
+  The real asset pack download can only be tested with TestFlight (or a local mock server).

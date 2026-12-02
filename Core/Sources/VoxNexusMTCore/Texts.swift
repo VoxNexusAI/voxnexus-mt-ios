@@ -68,6 +68,7 @@ public enum Messages {
             case .notGGUF: return UiText("error_not_gguf")
             case .damaged: return UiText("error_damaged")
             case .io: return UiText("error_io")
+            case .download: return UiText("error_download")
             }
         }
         if let e = e as? VoxNexusMtError, e.status == Status.modelUnsupported {
