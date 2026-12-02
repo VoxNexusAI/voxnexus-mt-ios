@@ -12,6 +12,13 @@ speed).
 the license on that page first) and import it in the app, see [Model](#model). The model has its own license, the
 VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use.
 
+<p>
+  <img src="docs/screenshots/home-light.png" width="23%" alt="Home, light theme">
+  <img src="docs/screenshots/home-dark.png" width="23%" alt="Home, dark theme">
+  <img src="docs/screenshots/languages.png" width="23%" alt="Language picker">
+  <img src="docs/screenshots/about.png" width="23%" alt="About page with the model loaded">
+</p>
+
 - SwiftUI, iPhone with iOS 26 or later (A13 and later).
 - The engine is built from source (`scripts/build-engine.sh`) as a static library for the CPU, with the dotprod and
   fp16 instructions every iOS 26 iPhone has.
@@ -22,9 +29,10 @@ VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use
 
 ## Status
 
-Version 0.1.0 is a demo in development. It is built and tested on the iOS simulator in CI (unit tests, the engine
-with the real model on the development machine, UI tests with a fake engine); it has not been tested on an iPhone
-yet, and there are no signed builds or TestFlight releases.
+Version 0.1.0 is a demo in development. It is built and tested in CI: the unit tests, the UI tests against a fake
+engine, and a translation with the real model through the app on the iOS simulator. It has not been tested on an
+iPhone yet (speed and memory there are still to be measured), and there are no signed builds or TestFlight
+releases.
 
 ## Build
 
@@ -156,14 +164,16 @@ The details are in [PRIVACY.md](PRIVACY.md); the app shows a summary under About
     translates the sentences of `tools/cases.tsv` (the same as the Android app's) and can write the results to
     `VOXNEXUS_MT_RESULTS=<file.jsonl>`.
   - `xcodebuild test -scheme VoxNexusMT -destination 'platform=iOS Simulator,name=iPhone 17'` runs the UI tests
-    against a fake engine and attaches screenshots.
+    against a fake engine and attaches screenshots; with `TEST_RUNNER_VNMT_MODEL=<model.gguf>` one of them also
+    translates with the real model.
   - Debug builds started with `-vnmtCases cases.tsv` run the cases of `Documents/cases.tsv` through the UI and log
     a `VNMT_RESULT` line per case.
 - `tools/brand/make_brand.py` regenerates the title font subset, the logo and the app icon; run it after editing UI
   strings (`Localizable.xcstrings`).
 - CI (`.github/workflows/ci.yml`) runs the repository checks and the core tests on Linux, and the engine build, the
   app and the UI tests on a macOS runner. The engine submodule is a public repository, so no secret is needed to
-  check it out.
+  check it out; the optional secret `HF_TOKEN` (an account that accepted the model license) adds the test with the
+  real model.
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as described in
 [SECURITY.md](SECURITY.md).
