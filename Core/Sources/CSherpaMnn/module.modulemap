@@ -1,0 +1,5 @@
+module CSherpaMnn [system] {
+    header "shim.h"
+    link "sherpa-mnn-c-api"
+    export *
+}

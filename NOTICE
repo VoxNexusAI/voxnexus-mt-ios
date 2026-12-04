@@ -25,6 +25,15 @@ Noto Serif CJK (App/Resources/Fonts/song_serif.otf)
   Noto Serif CJK SC Regular made by tools/brand/make_brand.py. The two letters in the logo and
   the app icon are outlines of Noto Serif CJK SC Bold.
 
+VoxNexus-sherpa-mnn (Engine/build/VoxNexusSherpaMnn.xcframework), the speech recognition runtime
+  Apache License 2.0. Copyright (c) 2026 VoxNexus. The prebuilt iOS XCFramework of release v0.1.1 of
+  github.com/VoxNexusAI/VoxNexus-sherpa-mnn (scripts/fetch-sherpa-mnn.sh). Its NOTICE and third-party notices are
+  in licenses/sherpa-mnn.txt: MNN (Copyright (c) 2018 Alibaba Group Holding Limited), sherpa-onnx and sherpa-mnn
+  (Copyright (c) 2022-2025 Xiaomi Corporation and others, Copyright (c) 2025 MNN Team), kaldi-native-fbank,
+  kaldi-decoder, kaldifst, OpenFst and simple-sentencepiece, all Apache License 2.0; KissFFT, BSD 3-Clause License,
+  Copyright (c) 2003-2010, Mark Borgerding; Eigen, Mozilla Public License 2.0 (licenses/MPL-2.0.txt; the source is
+  at gitlab.com/libeigen/eigen).
+
 The app uses only Apple's system frameworks besides these; the icons are SF Symbols, which the system draws.
 
 Model weights
@@ -40,3 +49,8 @@ Use of the model must follow the Gemma Prohibited Use Policy: gemma.ai/resources
 Apps with a bundled model, and the model's asset pack for TestFlight and App Store builds, carry in
 models/ the license (LICENSE), the Gemma Terms of Use (GEMMA_TERMS) and the unmodified NOTICE of the
 model repository.
+
+The speech models VoxNexus-ASR-zh-28M-v1 and VoxNexus-ASR-en-24M-v1 (huggingface.co/voxnexusai), which the asset
+pack carries and other builds import, are not part of this repository either. They are licensed under the VoxNexus
+ASR Community License 1.0 (the LICENSE file of the model repositories). The LICENSE and NOTICE of a model's zip are
+kept next to its files (in the asset pack, models/asr/<language>/).

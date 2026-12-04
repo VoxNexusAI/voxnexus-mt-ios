@@ -2,9 +2,10 @@
 
 An offline translation app for [voxnexus-mt.cpp](https://github.com/VoxNexusAI/voxnexus-mt.cpp) on iPhone, the iOS
 counterpart of [VoxNexus MT for Android](https://github.com/VoxNexusAI/voxnexus-mt-android): type or paste text,
-pick two of the model's 33 languages and script variants (it translates directly between any pair, 1,056
-directions), and the translation streams in on the phone. The app itself never connects to the network; nothing you
-type leaves the device. Every result shows the engine's timings (encode, first token, decode speed).
+or hold the speak button and say it in Chinese or English; pick two of the model's 33 languages and script variants
+(it translates directly between any pair, 1,056 directions), and the translation streams in on the phone. The app
+itself never connects to the network; nothing you type or say leaves the device. Every result shows the engine's
+timings (encode, first token, decode speed).
 
 **Model:** TestFlight builds get the model with the app: iOS downloads it from Apple's servers during the
 installation (an Apple-hosted asset pack). A build of your own has no model unless you bundle it; otherwise download
@@ -12,6 +13,10 @@ installation (an Apple-hosted asset pack). A build of your own has no model unle
 [voxnexusai/VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) (sign in and accept
 the license on that page first) and import it in the app, see [Model](#model). The model has its own license, the
 VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use.
+
+**Speech input** uses the open-source VoxNexus ASR models, one for Mandarin Chinese and one for English; TestFlight
+builds get them with the app, other builds import them, see [Speech input](#speech-input). For speech in other
+languages there is the VoxHub SDK (partner@voxnexus.ai).
 
 <p>
   <img src="docs/screenshots/home-light.png" width="23%" alt="Home, light theme">
@@ -25,6 +30,9 @@ VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use
   fp16 instructions every iOS 26 iPhone has.
 - The model comes with the app as an Apple-hosted asset pack (TestFlight and App Store builds), is bundled in the
   app at build time, or is imported in the app from Files.
+- Speech input in Chinese (Simplified) and English: press and hold to speak, release to translate. Speech is
+  recognized on the phone by [VoxNexus-sherpa-mnn](https://github.com/VoxNexusAI/VoxNexus-sherpa-mnn), linked from
+  its prebuilt XCFramework, pinned by SHA-256 (`scripts/fetch-sherpa-mnn.sh`).
 - The look of the Android app: bright Song-dynasty styling (rice paper, malachite and azurite, a Song serif for
   titles), light by default with a dark theme one tap away; English, Simplified Chinese and Traditional Chinese user
   interface, also selectable per app in Settings.
@@ -44,6 +52,7 @@ you change `project.yml`.
 git clone --recurse-submodules https://github.com/VoxNexusAI/voxnexus-mt-ios.git
 cd voxnexus-mt-ios
 scripts/build-engine.sh          # Engine/build/VoxNexusMT.xcframework (iPhone and Apple-silicon simulator)
+scripts/fetch-sherpa-mnn.sh      # Engine/build/VoxNexusSherpaMnn.xcframework, the speech recognition runtime
 open VoxNexusMT.xcodeproj        # or: xcodebuild -scheme VoxNexusMT -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
@@ -57,7 +66,8 @@ the app group `group.ai.voxnexus.mt`; a fork needs identifiers of its own (`proj
 
 - iPhone with iOS 26 or later. The simulator works on Macs with Apple silicon.
 - Storage: the model takes 346 MiB, whether it comes as the asset pack, bundled (the app is then about 355 MiB) or
-  imported (copied into the app's storage; the downloaded file can be deleted afterwards).
+  imported (copied into the app's storage; the downloaded file can be deleted afterwards). The speech models take
+  another 32.5 MiB (Chinese) and 26.9 MiB (English).
 - Memory: not measured on an iPhone yet; the Android app needs about 700 MiB while a model is loaded.
 
 ## Model
@@ -112,7 +122,8 @@ These builds do not contain the model. It is an Apple-hosted asset pack (Backgro
 the essential download policy (`assets/Manifest.json`): iOS downloads it from Apple's servers together with the app,
 so the model is there when the app first opens, and updates it in the background when a new version is uploaded.
 The pack holds what `scripts/bundle-model.sh` puts into the app bundle: the GGUF, `model.json` and the model's
-`LICENSE`, `NOTICE` and `GEMMA_TERMS`. If the download has not finished or failed, the app shows the download
+`LICENSE`, `NOTICE` and `GEMMA_TERMS`, and with `ASR_MODELS=<folder with zh/ and en/>` also the speech models with
+their `LICENSE` and `NOTICE` (`models/asr/<language>/`). If the download has not finished or failed, the app shows the download
 progress or an error with Retry; importing a model works as in any build.
 
 ```sh
@@ -148,10 +159,40 @@ is derived from T5Gemma 2, so it is also provided under and subject to the
 
 This holds for apps built from this repository with the model as well; the app's own code is under the MIT License.
 
+## Speech input
+
+Press and hold the speak button at the bottom of the home screen and speak; release it, and the recognized text goes
+into the text box and is translated. While you hold, the text appears as it is recognized, and pauses split a long
+hold into sentences. A press shorter than half a second does nothing; a hold ends by itself after 60 seconds.
+
+- Languages: speech input works when the source language is Chinese (Simplified) or English. The Chinese model
+  recognizes Mandarin, also mixed with English words, and writes simplified characters, so speech input is not
+  offered for Chinese (Traditional). There is no language identification: the app recognizes the source language
+  you picked.
+- Other languages: the button says that the open-source models cover Chinese and English. Speech input in other
+  languages is available with the VoxHub SDK; to apply, write to partner@voxnexus.ai (the dialog opens an email).
+- iOS asks for the microphone on the first hold. The audio is recognized on the phone and never stored.
+
+| repository | file | size |
+| --- | --- | --- |
+| [voxnexusai/VoxNexus-ASR-zh-28M-v1](https://huggingface.co/voxnexusai/VoxNexus-ASR-zh-28M-v1) | `VoxNexus-ASR-zh-mnn.zip` | 29.5 MiB (32.5 MiB unpacked) |
+| [voxnexusai/VoxNexus-ASR-en-24M-v1](https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1) | `VoxNexus-ASR-en-mnn.zip` | 24.5 MiB (26.9 MiB unpacked) |
+
+TestFlight and App Store builds get both models in the asset pack. Other builds import them: sign in to Hugging Face
+and accept the license on the model page, download the zip in Safari, tap it in the Files app to unzip it, then hold
+the speak button and tap Import speech model (or use About > Import a speech model) and pick the folder. The app
+copies the model files with the LICENSE and NOTICE of the zip into its private storage and loads the model once to
+check it. Debug builds also load the files copied to `Documents/asr/zh/` or `Documents/asr/en/` (Finder).
+
+The speech models are released under the VoxNexus ASR Community License 1.0 (the LICENSE file of each model
+repository). The LICENSE and NOTICE of the zip stay with every copy of the model, also inside the app, where About >
+Open-source licenses shows them.
+
 ## Privacy
 
-The app itself never connects to the network, collects no data and does not write your texts or translations to
-storage; in TestFlight and App Store builds iOS downloads the model from Apple, like the app. The details are in
+The app itself never connects to the network, uses the microphone only while you hold the speak button, collects no
+data and does not write your texts, your speech or the translations to storage; in TestFlight and App Store builds
+iOS downloads the models from Apple, like the app. The details are in
 [PRIVACY.md](PRIVACY.md); the app shows a summary under About > Privacy.
 
 ## Limitations
@@ -161,6 +202,8 @@ storage; in TestFlight and App Store builds iOS downloads the model from Apple, 
 - Plain text only; formatting is not kept.
 - iPhone only; on iPad the app runs in its iPhone layout.
 - The engine runs on the CPU; the GPU (Metal) is not used yet.
+- Speech input covers Chinese (Simplified) and English, without language identification; the text is translated
+  after the release, not while you speak.
 
 ## Troubleshooting
 
@@ -176,7 +219,12 @@ storage; in TestFlight and App Store builds iOS downloads the model from Apple, 
   names; use the file from VoxNexus-MT-0.6B-GGUF.
 - The build stops with "LICENSE NOTICE GEMMA_TERMS not found next to ...": download the whole model repository, see
   [Bundle the model in your own build](#bundle-the-model-in-your-own-build).
-- Xcode cannot find `VoxNexusMT.xcframework`: run `scripts/build-engine.sh` first.
+- Xcode cannot find `VoxNexusMT.xcframework`: run `scripts/build-engine.sh` first; for
+  `VoxNexusSherpaMnn.xcframework` or the module `CSherpaMnn`, run `scripts/fetch-sherpa-mnn.sh`.
+- "No speech model yet": import the unzipped `VoxNexus-ASR-zh-mnn` or `VoxNexus-ASR-en-mnn` folder, see
+  [Speech input](#speech-input). "Unzip the model first": pick the folder the Files app made, not the zip.
+- "Microphone access is off": allow the microphone under Settings > Apps > VoxNexus MT (the dialog opens it).
+- "No clear speech detected": keep the button pressed while you speak.
 - "Not enough storage": free the space shown in the message; the model is copied once into the app.
 - Logs: Console.app, subsystem `ai.voxnexus.mt`, shows the model load (`VNMT_READY`) and errors.
 
@@ -195,13 +243,19 @@ storage; in TestFlight and App Store builds iOS downloads the model from Apple, 
     against a fake engine and attaches screenshots; with `TEST_RUNNER_VNMT_MODEL=<model.gguf>` one of them also
     translates with the real model.
   - Debug builds started with `-vnmtCases cases.tsv` run the cases of `Documents/cases.tsv` through the UI and log
-    a `VNMT_RESULT` line per case.
+    a `VNMT_RESULT` line per case; `-vnmtSpeech hello.wav -vnmtPair zh-Hans:en` recognizes `Documents/hello.wav`
+    (16 kHz, mono, 16-bit) as a hold would and translates it (`VNMT_SPEECH`, `VNMT_RESULT`).
+  - The speech path with the real runtime and models on Linux: `scripts/fetch-sherpa-mnn.sh host`, then
+    `SHERPA_MNN_DIR=$PWD/Engine/build/sherpa-host VNMT_ASR_MODELS=<folder with zh/ and en/> VNMT_ASR_WAVS=<folder>
+    swift test --package-path Core --filter AsrEngineTests` (WAV files named `zh-*.wav` and `en-*.wav`). The UI test
+    `testRecognizesWithTheRealSpeechModel` does the same on the simulator with `TEST_RUNNER_VNMT_SPEECH_MODELS` and
+    `TEST_RUNNER_VNMT_SPEECH_WAV`.
 - `tools/brand/make_brand.py` regenerates the title font subset, the logo and the app icon; run it after editing UI
   strings (`Localizable.xcstrings`).
 - CI (`.github/workflows/ci.yml`) runs the repository checks and the core tests on Linux, and the engine build, the
   app and the UI tests on a macOS runner. The engine submodule is a public repository, so no secret is needed to
-  check it out; the optional secret `HF_TOKEN` (an account that accepted the model license) adds the test with the
-  real model. Started by hand: `bench.yml` measures the engine with the real model on the macOS runner itself;
+  check it out; the optional secret `HF_TOKEN` (an account that accepted the model licenses) adds the tests with the
+  real models (the speech test needs read access to the two ASR repositories). Started by hand: `bench.yml` measures the engine with the real model on the macOS runner itself;
   `asset-pack.yml` uploads the model's asset pack and `testflight.yml` the app to App Store Connect (secrets
   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`).
 

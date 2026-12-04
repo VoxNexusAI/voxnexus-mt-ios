@@ -45,7 +45,9 @@ struct LanguagePickerScreen: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(shown, id: \.self) { code in
-                            LanguageRow(code: code, ui: ui, selected: code == selected, isOther: code == other) {
+                            // speech input is a matter of the source language
+                            LanguageRow(code: code, ui: ui, selected: code == selected, isOther: code == other,
+                                        speech: side == .source && SpeechLanguages.model(code) != nil) {
                                 onPick(code)
                             }
                         }
@@ -71,6 +73,7 @@ private struct LanguageRow: View {
     let ui: Locale
     let selected: Bool
     let isOther: Bool
+    var speech = false
     let action: () -> Void
     @Environment(\.vox) private var c
 
@@ -88,6 +91,13 @@ private struct LanguageRow: View {
                         .foregroundStyle(c.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if speech {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(c.primaryText)
+                        .padding(.horizontal, 6)
+                        .accessibilityLabel(L.s("about_speech"))
+                }
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 15, weight: .semibold))
@@ -111,6 +121,7 @@ struct AboutScreen: View {
     let onImport: () -> Void
     let onLicenses: () -> Void
     let onBack: () -> Void
+    var onImportSpeech: () -> Void = {}
     @Environment(\.vox) private var c
 
     var body: some View {
@@ -143,6 +154,20 @@ struct AboutScreen: View {
                     }
 
                     Spacer().frame(height: VoxDimens.gap)
+                    VoxSection(text: L.s("about_speech"))
+                    VoxCard(padding: 0) {
+                        InfoRow(key: L.s("about_speech_engine"), value: "VoxNexus-sherpa-mnn \(SherpaRecognizer.runtimeVersion)")
+                        ForEach(SpeechLanguages.all, id: \.self) { language in
+                            VoxDivider().padding(.horizontal, VoxDimens.cardPadding)
+                            InfoRow(key: L.s("about_speech_model", Languages.localName(SpeechLanguages.code(language), ui: L.ui)),
+                                    value: speechValue(language))
+                        }
+                        VoxDivider().padding(.horizontal, VoxDimens.cardPadding)
+                        ActionRow(text: L.s(model.speechModels?.importing == true ? "status_importing_speech_plain" : "about_import_speech"),
+                                  id: "vnmt.aboutImportSpeech", action: onImportSpeech)
+                    }
+
+                    Spacer().frame(height: VoxDimens.gap)
                     VoxSection(text: L.s("about_privacy"))
                     VoxCard {
                         Text(L.s("privacy_summary"))
@@ -161,6 +186,8 @@ struct AboutScreen: View {
                         VoxLinkText(text: L.s("gemma_notice"), link: Links.gemmaTerms)
                         Spacer().frame(height: 10)
                         VoxLinkText(text: L.s("gemma_policy", Links.gemmaPolicy), link: Links.gemmaPolicy)
+                        Spacer().frame(height: 10)
+                        VoxLinkText(text: L.s("speech_model_license", Links.asrLicense), link: Links.asrLicense)
                         Spacer().frame(height: 10)
                         Text(L.s("license_code")).voxStyle(.caption).foregroundStyle(c.muted)
                     }
@@ -181,6 +208,18 @@ struct AboutScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vnmt.aboutPage")
+    }
+
+    private func speechValue(_ language: String) -> String {
+        guard let m = model.speechModels?.models[language] else { return L.s("about_speech_missing") }
+        let source: String
+        switch m.source {
+        case .bundled: source = L.s("about_source_bundled")
+        case .imported: source = L.s("about_source_imported")
+        case .pushed: source = L.s("about_source_pushed_files")
+        case .hosted: source = L.s("about_source_hosted")
+        }
+        return L.s("about_speech_value", source, L.s("unit_mb", String(Messages.mb(m.bytes))))
     }
 
     private var rows: [(String, String)] {
@@ -281,7 +320,29 @@ enum OpenSource {
                      path: "licenses/Apache-2.0.txt"),
         OssComponent(name: "Noto Serif CJK (subset, titles)", license: "SIL Open Font License 1.1",
                      path: "licenses/NotoSerifCJK-OFL.txt"),
+        OssComponent(
+            name: "VoxNexus-sherpa-mnn speech recognition: MNN, sherpa-onnx and sherpa-mnn, kaldi-native-fbank, "
+                + "kaldi-decoder, kaldifst, OpenFst and simple-sentencepiece",
+            license: "Apache License 2.0",
+            path: "licenses/sherpa-mnn.txt"
+        ),
+        OssComponent(name: "KissFFT (in kaldi-native-fbank)", license: "BSD 3-Clause License", path: "licenses/sherpa-mnn.txt"),
+        OssComponent(name: "Eigen (in VoxNexus-sherpa-mnn)", license: "Mozilla Public License 2.0", path: "licenses/MPL-2.0.txt"),
     ]
+
+    /// The terms that come with each speech model on the device: the LICENSE and NOTICE of its zip (VoxNexus ASR
+    /// Community License 1.0), kept next to the model files.
+    static func speechTerms(_ models: [String: AsrModel]) -> [OssComponent] {
+        SpeechLanguages.all.compactMap { models[$0] }.flatMap { m -> [OssComponent] in
+            let name = Languages.localName(SpeechLanguages.code(m.language), ui: L.ui)
+            return [
+                OssComponent(name: "Speech model (\(name)): license", license: "VoxNexus ASR Community License 1.0",
+                             path: "LICENSE", url: m.dir.appendingPathComponent("LICENSE")),
+                OssComponent(name: "Speech model (\(name)): notice", license: "NOTICE of the model repository",
+                             path: "NOTICE", url: m.dir.appendingPathComponent("NOTICE")),
+            ]
+        }
+    }
 
     /// The terms that come with the model (VoxNexus MT Community License 1.0, section 5.1), copied unchanged from
     /// the model repository by scripts/bundle-model.sh or scripts/make-asset-pack.sh. Shown only when present.
@@ -311,6 +372,7 @@ enum OpenSource {
 struct LicensesScreen: View {
     /// the terms of the loaded model (EngineInfo.modelTerms)
     let modelTerms: [String: URL]
+    var speechModels: [String: AsrModel] = [:]
     let onBack: () -> Void
     @Environment(\.vox) private var c
     @State private var open: String?
@@ -324,7 +386,7 @@ struct LicensesScreen: View {
                         .voxStyle(.subtitle)
                         .foregroundStyle(c.muted)
                         .padding(.bottom, 16)
-                    ForEach(OpenSource.entries(terms: modelTerms)) { comp in
+                    ForEach(OpenSource.entries(terms: modelTerms) + OpenSource.speechTerms(speechModels)) { comp in
                         VoxCard(padding: 0) {
                             Button {
                                 open = open == comp.name ? nil : comp.name

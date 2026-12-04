@@ -1,6 +1,16 @@
 import Foundation
 import Observation
 
+/// Why a press on the speak button opened a dialog instead of listening.
+public enum SpeechDialog: String, Sendable {
+    /// The source language has no open-source speech model: the VoxHub SDK covers it.
+    case unsupported
+    /// The speech model of the source language is not on the device yet.
+    case noModel
+    /// The microphone permission is off: only the app settings can give it back.
+    case permission
+}
+
 /// The state and actions of the translate screen, like the Android app's TranslateViewModel.
 @MainActor
 @Observable
@@ -15,23 +25,36 @@ public final class TranslateModel {
     public private(set) var error: UiText?
     /// Dark theme, switched on in the app; the app starts light whatever the system appearance is.
     public private(set) var dark: Bool
+    /// Hold to speak: listening or recognizing while not idle.
+    public private(set) var speech: SpeechPhase = .idle
+    /// A dialog about speech input, opened by a press on the speak button.
+    public var dialog: SpeechDialog?
 
     public let engine: EngineRepository
+    public let speechModels: SpeechModels?
+    @ObservationIgnored private var speechInput: SpeechInput!
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private var job: Task<Void, Never>?
 
     public static let maxInputChars = 5000
 
-    public init(engine: EngineRepository, settings: SettingsStore, log: @escaping (String) -> Void = { _ in }) {
+    public init(engine: EngineRepository, settings: SettingsStore, speechModels: SpeechModels? = nil,
+                speechQueue: DispatchQueue = SpeechInput.queue, log: @escaping (String) -> Void = { _ in }) {
         self.engine = engine
         self.settings = settings
+        self.speechModels = speechModels
         self.log = log
         pair = LanguagePair(
             settings.string(Keys.source) ?? LanguagePair.default.source,
             settings.string(Keys.target) ?? LanguagePair.default.target
         )
         dark = settings.bool(Keys.dark)
+        speechInput = SpeechInput(queue: speechQueue) { [weak self] phase in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.speech = phase }
+            }
+        }
         // keep the pair supported by whichever model gets loaded
         engine.onReady = { [weak self] info in
             guard let self else { return }
@@ -51,8 +74,14 @@ public final class TranslateModel {
         setInput(input + text)
     }
 
+    /// A translation or a hold is running: the languages and the input stay as they are.
+    public var busy: Bool { running || speech != .idle }
+
+    /// Speech input is offered for the source language (Chinese (Simplified) or English).
+    public var speechSupported: Bool { SpeechLanguages.model(pair.source) != nil }
+
     public func clearInput() {
-        if running { return }
+        if busy { return }
         setInput("")
         output = ""
         result = nil
@@ -61,7 +90,7 @@ public final class TranslateModel {
     }
 
     public func swap() {
-        if running { return }
+        if busy { return }
         // the translation becomes the new input, like a conversation turning around
         if !output.trimmed.isEmpty && error == nil { setInput(output) }
         pair = pair.swapped()
@@ -70,12 +99,14 @@ public final class TranslateModel {
         outputLanguage = nil
         error = nil
         savePair()
+        preloadSpeech()
     }
 
     public func pick(_ side: LanguagePair.Side, _ code: String) {
-        if running { return }
+        if busy { return }
         pair = pair.pick(side, code)
         savePair()
+        preloadSpeech()
     }
 
     /// Switches between the light (default) and the dark theme; the choice is kept.
@@ -92,11 +123,70 @@ public final class TranslateModel {
         engine.importModel(from: url, access: access, release: release)
     }
 
-    public var canTranslate: Bool { engine.state.isReady && (running || !input.trimmed.isEmpty) }
+    public var canTranslate: Bool {
+        engine.state.isReady && (running || (!input.trimmed.isEmpty && speech == .idle))
+    }
 
     /// Translate, or stop the running translation.
     public func translateOrStop() {
-        if running { stop() } else { translate() }
+        if running { stop() } else if speech == .idle { translate() }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Hold to speak, release to translate
+
+    /// The dialog a press on the speak button opens instead of listening, or nil when it can listen (the microphone
+    /// permission is the app's part).
+    public func speechBlocker() -> SpeechDialog? {
+        guard let language = SpeechLanguages.model(pair.source) else { return .unsupported }
+        return speechModels?.models[language] == nil ? .noModel : nil
+    }
+
+    /// Loads the speech model of the source language before the first hold.
+    public func preloadSpeech() {
+        if let language = SpeechLanguages.model(pair.source) { speechModels?.preload(language) }
+    }
+
+    /// The finger is down on the speak button (and the permission is there): listen.
+    public func startSpeech(source: AudioSource) {
+        guard !busy, engine.state.isReady, let models = speechModels,
+              let language = SpeechLanguages.model(pair.source) else { return }
+        error = nil
+        speech = .listening(text: "", level: 0)
+        speechInput.start(source: source, language: language, recognizer: { try models.recognizer(language) }) { outcome in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self.onSpeech(outcome) }
+            }
+        }
+    }
+
+    /// The finger is up, or the hold was interrupted: recognize what was said and translate it.
+    public func stopSpeech() { speechInput.stop() }
+
+    /// Drops a hold without an outcome.
+    public func cancelSpeech() { speechInput.cancel() }
+
+    /// The microphone permission was denied.
+    public func micDenied() { dialog = .permission }
+
+    private func onSpeech(_ outcome: SpeechOutcome) {
+        switch outcome {
+        case let .text(text, _, _):
+            setInput(text)
+            translate()
+        case .tooShort:
+            error = UiText("speech_too_short")
+        case .noSpeech:
+            error = UiText("speech_no_speech")
+        case let .failed(e):
+            log("speech input failed: \(e)")
+            if let e = e as? AsrModelError, e.kind == .noModel {
+                speechModels?.refresh()
+                dialog = .noModel
+            } else {
+                error = Messages.speech(e)
+            }
+        }
     }
 
     public func stop() { translator?.cancel() }
@@ -202,6 +292,50 @@ public final class TranslateModel {
             }
         }
         return false
+    }
+
+    /// Debug builds only: recognizes a WAV file (16 kHz, mono, 16-bit) as a hold in `source` would, shows it like one,
+    /// translates the text to `target` and logs both results (VNMT_SPEECH, VNMT_RESULT, VNMT_DONE).
+    public func runSpeech(_ file: URL, source: String, target: String) {
+        job?.cancel()
+        translator?.cancel()
+        job = Task {
+            guard await modelSettled(), let models = speechModels, let language = SpeechLanguages.model(source) else {
+                log("VNMT_DONE {\"error\":\"model not ready or no speech for \(source)\"}")
+                return
+            }
+            let pair = LanguagePair(source, target)
+            self.pair = pair
+            error = nil
+            let outcome: SpeechOutcome = await withCheckedContinuation { done in
+                speech = .listening(text: "", level: 0)
+                speechInput.start(source: WavSource(url: file), language: language,
+                                  recognizer: { try models.recognizer(language) }) { done.resume(returning: $0) }
+            }
+            var json: [String: Any] = ["file": file.lastPathComponent, "source": source]
+            switch outcome {
+            case let .text(text, audioMs, recognizeMs):
+                json["text"] = text
+                json["audio_ms"] = audioMs
+                json["recognize_ms"] = recognizeMs
+            case let .failed(e): json["error"] = String(describing: e)
+            default: json["error"] = String(describing: outcome)
+            }
+            log("VNMT_SPEECH " + Self.json(json))
+            if case let .text(text, _, _) = outcome {
+                setInput(text)
+                var result: [String: Any] = ["id": file.lastPathComponent, "source": source, "target": target]
+                if let r = await run(text, pair, cancelAfterMs: nil) {
+                    result["text"] = r.text
+                    result["wall_ms"] = r.wallMs
+                } else {
+                    result["error"] = "exception"
+                }
+                log("VNMT_RESULT " + Self.json(result))
+            }
+            savePair()
+            log("VNMT_DONE {\"speech\":1}")
+        }
     }
 
     private static func json(_ object: [String: Any]) -> String {

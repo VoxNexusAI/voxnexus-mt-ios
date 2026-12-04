@@ -46,7 +46,7 @@ enum AppSetup {
         if let mode = ProcessInfo.processInfo.environment["VNMT_UI_TEST"] {
             let (store, engine) = UITestFakes.make(mode)
             return TranslateModel(engine: EngineRepository(store: store, engine: engine, log: log),
-                                  settings: MemorySettings(), log: log)
+                                  settings: MemorySettings(), speechModels: UITestFakes.speechModels(mode), log: log)
         }
         // debug builds also load Documents/model.gguf, copied there with Finder or `xcrun simctl`, or on the
         // simulator a model file of the Mac named by VNMT_MODEL (the UI test with the real model)
@@ -62,8 +62,31 @@ enum AppSetup {
             hosted: AppleHostedModel()
         )
         let engine = EngineRepository(store: store, engine: NativeEngine(), log: log)
+        #if DEBUG
+        // debug builds also load the files of a speech model zip copied to Documents/asr/zh/ or en/ with Finder, or on
+        // the simulator a folder of the Mac named by VNMT_SPEECH_MODELS (the UI test with the real speech model)
+        let pushedSpeech: URL? = ProcessInfo.processInfo.environment["VNMT_SPEECH_MODELS"].map { URL(fileURLWithPath: $0) }
+            ?? fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("asr")
+        #else
+        let pushedSpeech: URL? = nil
+        #endif
+        let speechStore = AsrModelStore(
+            dir: support.appendingPathComponent("asr"),
+            pushed: pushedSpeech,
+            bundled: Bundle.main.url(forResource: "asr", withExtension: nil),
+            hosted: AppleHostedModel()
+        )
+        let speech = SpeechModels(store: speechStore, open: { try SherpaRecognizer.open($0) }, log: log)
         return TranslateModel(engine: engine, settings: FileSettings(url: support.appendingPathComponent("settings.json")),
-                              log: log)
+                              speechModels: speech, log: log)
+    }
+
+    /// The microphone, or in the UI tests a fake one that "speaks" for as long as the button is held.
+    static func makeAudioSource() -> AudioSource {
+        #if DEBUG
+        if uiTest { return UITestFakes.FakeMic() }
+        #endif
+        return MicSource()
     }
 
     /// Debug builds only: `-vnmtCases <file>` runs the cases of Documents/<file> (format: tools/cases.tsv) through
@@ -80,6 +103,28 @@ enum AppSetup {
             return
         }
         model.runCases(text.components(separatedBy: "\n"))
+        #endif
+    }
+
+    /// Debug builds only: `-vnmtSpeech <file.wav> -vnmtPair zh-Hans:en` recognizes Documents/<file.wav> (16 kHz, mono,
+    /// 16-bit) as a hold would and translates it, logging VNMT_SPEECH and VNMT_RESULT lines; on the simulator
+    /// VNMT_SPEECH_WAV may name a file of the Mac instead (the UI test with the real speech model).
+    @MainActor
+    static func runSpeechCase(_ model: TranslateModel) {
+        #if DEBUG
+        let env = ProcessInfo.processInfo.environment
+        let file: URL
+        if let wav = env["VNMT_SPEECH_WAV"] {
+            file = URL(fileURLWithPath: wav)
+        } else if let name = UserDefaults.standard.string(forKey: "vnmtSpeech"), !name.isEmpty {
+            file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent((name as NSString).lastPathComponent)
+        } else {
+            return
+        }
+        let pair = (UserDefaults.standard.string(forKey: "vnmtPair") ?? env["VNMT_SPEECH_PAIR"] ?? "zh-Hans:en")
+            .split(separator: ":").map(String.init)
+        model.runSpeech(file, source: pair.first ?? "zh-Hans", target: pair.count > 1 ? pair[1] : "en")
         #endif
     }
 }
@@ -121,6 +166,65 @@ enum UITestFakes {
             ? VoxNexusMtError(status: Status.modelUnsupported, message: "model unsupported: architecture 'llama'")
             : nil
         return (store, FakeEngine(failure: failure))
+    }
+
+    /// The speech models of the UI tests: none in the noSpeechModel mode, otherwise fake ones whose recognizer "hears"
+    /// "Good morning, everyone." word by word.
+    @MainActor
+    static func speechModels(_ mode: String) -> SpeechModels {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("vnmt-ui-test-asr")
+        try? fm.removeItem(at: dir)
+        if mode != "noSpeechModel" {
+            for language in SpeechLanguages.all {
+                let d = dir.appendingPathComponent("pushed/\(language)")
+                try? fm.createDirectory(at: d, withIntermediateDirectories: true)
+                for f in AsrModelStore.files { try? Data("fake \(f)".utf8).write(to: d.appendingPathComponent(f)) }
+            }
+        }
+        let store = AsrModelStore(dir: dir.appendingPathComponent("imported"), pushed: dir.appendingPathComponent("pushed"),
+                                  bundled: nil)
+        return SpeechModels(store: store, open: { _ in FakeRecognizer() })
+    }
+
+    /// Hears one word of "Good morning, everyone." per 0.4 s of audio.
+    final class FakeRecognizer: SpeechRecognizer {
+        private let words = ["Good", "morning,", "everyone."]
+        private var voiced = 0
+        private var heard: [String] = []
+
+        func begin() {
+            voiced = 0
+            heard = []
+        }
+
+        func accept(_ samples: [Float], count: Int) {
+            if samples.prefix(count).allSatisfy({ $0 == 0 }) { return }
+            voiced += count
+            while voiced >= speechSampleRate * 2 / 5 && heard.count < words.count {
+                voiced -= speechSampleRate * 2 / 5
+                heard.append(words[heard.count])
+            }
+        }
+
+        func text() -> String { heard.joined(separator: " ") }
+        func isEndpoint() -> Bool { false }
+        func reset() {}
+        func finish() {}
+        func close() {}
+    }
+
+    /// A microphone that delivers a quiet tone in real time, 60 ms at a time, for as long as it is read.
+    final class FakeMic: AudioSource {
+        func open() throws {}
+
+        func read(into buffer: inout [Float]) throws -> Int {
+            Thread.sleep(forTimeInterval: Double(buffer.count) / Double(speechSampleRate))
+            for i in buffer.indices { buffer[i] = 0.05 * Float(sin(Double(i) * 0.3)) }
+            return buffer.count
+        }
+
+        func close() {}
     }
 
     /// An asset pack whose first download fails after 0.9 s; later ones take 5 s.

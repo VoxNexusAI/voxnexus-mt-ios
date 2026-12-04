@@ -69,12 +69,14 @@ On Debian and Ubuntu both fonts are in the `fonts-noto-cjk` package
 
 ```sh
 swift test --package-path Core
+scripts/fetch-sherpa-mnn.sh      # once: the prebuilt speech recognition runtime
 xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT \
     -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 For changes to the engine binding or translation, also run the engine tests with the real model
-(`scripts/build-engine-host.sh`, see the README), and run the app on an iPhone. Attach screenshots of UI changes to
+(`scripts/build-engine-host.sh`, see the README); for changes to speech input, the speech tests with the real models
+(`scripts/fetch-sherpa-mnn.sh host`, `AsrEngineTests`), and hold the speak button on an iPhone. Attach screenshots of UI changes to
 the pull request; the UI tests attach the main screens to their results.
 
 A new dependency, framework, font or asset needs its license notice in `licenses/`, NOTICE and

@@ -1,9 +1,11 @@
 name: Asset pack
-# Packs the model into the Apple-hosted asset pack "model" (scripts/make-asset-pack.sh) and uploads it to App Store
-# Connect as its next version (tools/asc/asc.py). Needed once, and again only when the model changes; TestFlight
-# builds for internal testing use the latest processed version. By hand only.
+# Packs the translation model and the speech models into the Apple-hosted asset pack "model"
+# (scripts/make-asset-pack.sh) and uploads it to App Store Connect as its next version (tools/asc/asc.py). Needed
+# once, and again only when a model changes; TestFlight builds for internal testing use the latest processed version.
+# By hand only.
 #
-# Secrets: HF_TOKEN (model download; an account that accepted the model license), ASC_KEY_ID, ASC_ISSUER_ID and
+# Secrets: HF_TOKEN (model downloads; an account that accepted the licenses, with read access to
+# voxnexusai/VoxNexus-MT-0.6B-GGUF, VoxNexus-ASR-zh-28M-v1 and VoxNexus-ASR-en-24M-v1), ASC_KEY_ID, ASC_ISSUER_ID and
 # ASC_KEY_P8 (App Store Connect team API key).
 on:
   workflow_dispatch:
@@ -32,10 +34,20 @@ jobs:
           [ -f build/model/VoxNexus-MT-0.6B-Q4_0.gguf ] || files="$files VoxNexus-MT-0.6B-Q4_0.gguf"
           /tmp/hf/bin/hf download voxnexusai/VoxNexus-MT-0.6B-GGUF $files --local-dir build/model
           echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
+      - name: Speech models and their terms
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          for spec in zh:VoxNexus-ASR-zh-28M-v1 en:VoxNexus-ASR-en-24M-v1; do
+            lang=${spec%%:*}
+            /tmp/hf/bin/hf download "voxnexusai/${spec#*:}" "VoxNexus-ASR-$lang-mnn.zip" --local-dir build/asr-zip
+            mkdir -p "build/asr/$lang"
+            unzip -q -j -o "build/asr-zip/VoxNexus-ASR-$lang-mnn.zip" -d "build/asr/$lang"
+          done
       - name: Asset pack
         run: |
           xcodebuild -version
-          scripts/make-asset-pack.sh build/model/VoxNexus-MT-0.6B-Q4_0.gguf
+          ASR_MODELS=build/asr scripts/make-asset-pack.sh build/model/VoxNexus-MT-0.6B-Q4_0.gguf
       - name: Upload to App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

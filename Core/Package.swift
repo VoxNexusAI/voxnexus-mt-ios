@@ -34,6 +34,30 @@ if let lib = ProcessInfo.processInfo.environment["VOXNEXUS_MT_LIB"], !lib.isEmpt
     ]
 }
 
+// VoxNexusASREngine: the Swift binding of the VoxNexus-sherpa-mnn C API, compiled into the app like VoxNexusMTEngine;
+// here built when SHERPA_MNN_DIR points at its Linux package (scripts/fetch-sherpa-mnn.sh host), for the speech tests
+// with the real models:
+//   SHERPA_MNN_DIR=$PWD/Engine/build/sherpa-host VNMT_ASR_MODELS=<dir with zh/ and en/> VNMT_ASR_WAVS=<dir> \
+//       swift test --package-path Core --filter AsrEngineTests
+if let sherpa = ProcessInfo.processInfo.environment["SHERPA_MNN_DIR"], !sherpa.isEmpty {
+    targets += [
+        .systemLibrary(name: "CSherpaMnn", path: "Sources/CSherpaMnn"),
+        .target(
+            name: "VoxNexusASREngine",
+            dependencies: ["VoxNexusMTCore", "CSherpaMnn"],
+            path: "Sources/VoxNexusASREngine",
+            swiftSettings: [.unsafeFlags(["-Xcc", "-I\(sherpa)/include"])],
+            linkerSettings: [.unsafeFlags(["-L\(sherpa)/lib", "-Xlinker", "-rpath", "-Xlinker", "\(sherpa)/lib"])]
+        ),
+        .testTarget(
+            name: "VoxNexusASREngineTests",
+            dependencies: ["VoxNexusASREngine"],
+            path: "Tests/VoxNexusASREngineTests",
+            swiftSettings: [.unsafeFlags(["-Xcc", "-I\(sherpa)/include"])]
+        ),
+    ]
+}
+
 let package = Package(
     name: "VoxNexusMT",
     platforms: [.iOS("26.0"), .macOS("26.0")],

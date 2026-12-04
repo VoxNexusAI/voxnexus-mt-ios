@@ -15,6 +15,7 @@ Core/ (Swift package)
                                -> ModelStore (which model file) and Translator (lines, sentences, cancel)
                                -> TranslationBackend (protocol)
   VoxNexusMTEngine             NativeBackend: TranslationBackend over the C API
+  VoxNexusASREngine            SherpaRecognizer: SpeechRecognizer over the C API of VoxNexus-sherpa-mnn
         |
 Engine/VoxNexusMT.xcframework  libvoxnexus-mt + llama + ggml (CPU), static; header as module CVoxNexusMT
   (scripts/build-engine.sh from the submodule Engine/voxnexus-mt.cpp)
@@ -78,6 +79,31 @@ or logged in release builds. See PRIVACY.md and `App/PrivacyInfo.xcprivacy`.
 - Titles use `song_serif.otf`, a subset of Noto Serif CJK SC with only the characters of the strings; never use it
   for user text, translations or language names. `tools/brand/make_brand.py` makes it, the logo (`Mark.svg`) and
   the app icons, with the logo geometry of the Android app.
+
+## Speech input
+
+```
+VoxHoldButton (finger down/up) -> RootView (permission, alerts) -> TranslateModel.startSpeech/stopSpeech
+SpeechInput, one hold on SpeechInput.queue:  AudioSource (MicSource: AVAudioEngine -> 16 kHz mono; WavSource)
+  -> SpeechSession (segments at endpoints, 1.5 s tail of silence, zh joined without spaces)
+  -> SpeechRecognizer (SherpaRecognizer -> C API of VoxNexusSherpaMnn.xcframework, module CSherpaMnn)
+  -> outcome: text (set as input, then the normal translation), too short, no speech, failure
+```
+
+- Press and hold to speak, release to translate; the source language decides the model (`SpeechLanguages`: zh-Hans
+  -> the Chinese model, en -> the English model). Other source languages get an alert about the VoxHub SDK instead
+  of a recording. There is no language identification. The logic is the Android app's, line for line.
+- `SpeechInput.start` opens the audio source at the press and only then loads the recognizer, so the first words are
+  buffered while a model loads; after the release it reads what was captured up to the release, pads 1.5 s of
+  silence and finishes the stream. A hold under 0.5 s is a tap; 60 s end a hold.
+- `MicSource` converts the input tap's buffers with one stateful `AVAudioConverter` and keeps them until the speech
+  queue reads them; the audio session is active only during a hold.
+- Speech models (`AsrModelStore`): Documents/asr in debug builds, an imported folder (the Files app unzips the model
+  zip; only the six expected files are copied, and the runtime must load the model before it replaces the old one),
+  `asr/` in the app bundle, or `models/asr/<language>/` of the asset pack.
+- `scripts/fetch-sherpa-mnn.sh` downloads the prebuilt XCFramework (SHA-256 pinned), keeps only the C header and adds
+  a module map in `Headers/CSherpaMnn/`; the static library needs nothing but libc++. `host` fetches the Linux
+  libraries, with which the Swift package builds `VoxNexusASREngine` and runs `AsrEngineTests` on real models.
 
 ## Tests
 

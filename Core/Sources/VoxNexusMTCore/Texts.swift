@@ -90,8 +90,28 @@ public enum Messages {
         return UiText("error_inference", [detail(e)])
     }
 
+    /// The message for a hold that failed.
+    public static func speech(_ e: Error) -> UiText {
+        if e is MicError { return UiText("speech_mic") }
+        if e is AsrModelError { return asrModel(e) }
+        return UiText("speech_failed", [detail(e)])
+    }
+
+    /// The message for a speech model that could not be imported or loaded.
+    public static func asrModel(_ e: Error) -> UiText {
+        guard let e = e as? AsrModelError else { return UiText("speech_failed", [detail(e)]) }
+        switch e.kind {
+        case .noModel: return UiText("speech_no_model")
+        case .notAsrModel: return UiText("error_not_asr_model")
+        case .zipped: return UiText("error_asr_zipped")
+        case .notEnoughSpace: return UiText("error_space", [String(mb(e.bytes))])
+        case .io: return UiText("error_asr_io")
+        case .load: return UiText("error_asr_load")
+        }
+    }
+
     /// Bytes as MB, rounded up.
-    static func mb(_ bytes: Int64) -> Int64 { (bytes + (1 << 20) - 1) >> 20 }
+    public static func mb(_ bytes: Int64) -> Int64 { (bytes + (1 << 20) - 1) >> 20 }
 
     private static func detail(_ e: Error) -> String { String(String(describing: e).prefix(160)) }
 }
@@ -183,4 +203,18 @@ public enum Links {
     public static let modelLicense = "\(model)/blob/main/LICENSE"
     public static let gemmaTerms = "gemma.ai/resources/terms"
     public static let gemmaPolicy = "gemma.ai/resources/prohibited-use"
+
+    /// The open-source speech models (sign-in and license acceptance needed to download), by language.
+    public static let asrModels = [
+        "zh": "huggingface.co/voxnexusai/VoxNexus-ASR-zh-28M-v1",
+        "en": "huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1",
+    ]
+    public static let asrLicense = "huggingface.co/voxnexusai/VoxNexus-ASR-zh-28M-v1/blob/main/LICENSE"
+
+    /// The file to download from `asrModels` for a language.
+    public static func asrZip(_ language: String) -> String { "VoxNexus-ASR-\(language)-mnn.zip" }
+
+    /// Where to apply for the VoxHub SDK, which covers speech in the other languages.
+    public static let voxhubEmail = "partner@voxnexus.ai"
+    public static let voxhubSubject = "VoxHub SDK"
 }

@@ -133,6 +133,28 @@
         }
       }
     },
+    "about_import_speech" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a speech model"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入语音模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入語音模型"
+          }
+        }
+      }
+    },
     "about_languages" : {
       "localizations" : {
         "en" : {
@@ -397,6 +419,138 @@
         }
       }
     },
+    "about_source_pushed_files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files in Documents (debug)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documents 中的文件（调试版）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documents 中的檔案（偵錯版）"
+          }
+        }
+      }
+    },
+    "about_speech" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech input"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音输入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入"
+          }
+        }
+      }
+    },
+    "about_speech_engine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech engine"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音引擎"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音引擎"
+          }
+        }
+      }
+    },
+    "about_speech_missing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未安装"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未安裝"
+          }
+        }
+      }
+    },
+    "about_speech_model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech model · %1$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型 · %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型 · %1$@"
+          }
+        }
+      }
+    },
+    "about_speech_value" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "about_subtitle" : {
       "localizations" : {
         "en" : {
@@ -542,6 +696,28 @@
         }
       }
     },
+    "close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
     "copied" : {
       "localizations" : {
         "en" : {
@@ -648,6 +824,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入，即譯。"
+          }
+        }
+      }
+    },
+    "error_asr_import" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech model import failed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型导入失败。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型匯入失敗。"
+          }
+        }
+      }
+    },
+    "error_asr_io" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The speech model could not be read."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取语音模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取語音模型。"
+          }
+        }
+      }
+    },
+    "error_asr_load" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The speech model could not be loaded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型加载失败。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型載入失敗。"
+          }
+        }
+      }
+    },
+    "error_asr_zipped" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unzip the model first: tap the zip in the Files app, then pick the folder it makes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先解压模型：在「文件」App 中轻点压缩包，再选择解压出的文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先解壓縮模型：在「檔案」App 中點一下壓縮檔，再選擇解壓縮出的資料夾。"
           }
         }
       }
@@ -850,6 +1114,28 @@
         }
       }
     },
+    "error_not_asr_model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is not a VoxNexus ASR model: pick the folder unzipped from VoxNexus-ASR-zh-mnn.zip or VoxNexus-ASR-en-mnn.zip."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这不是 VoxNexus ASR 模型：请选择从 VoxNexus-ASR-zh-mnn.zip 或 VoxNexus-ASR-en-mnn.zip 解压出的文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這不是 VoxNexus ASR 模型：請選擇從 VoxNexus-ASR-zh-mnn.zip 或 VoxNexus-ASR-en-mnn.zip 解壓縮出的資料夾。"
+          }
+        }
+      }
+    },
     "error_not_gguf" : {
       "localizations" : {
         "en" : {
@@ -993,6 +1279,28 @@
         }
       }
     },
+    "hold_to_speak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold to speak"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住说话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住說話"
+          }
+        }
+      }
+    },
     "home_subtitle" : {
       "localizations" : {
         "en" : {
@@ -1059,6 +1367,28 @@
         }
       }
     },
+    "import_speech_model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import speech model"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入语音模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入語音模型"
+          }
+        }
+      }
+    },
     "input_hint" : {
       "localizations" : {
         "en" : {
@@ -1077,6 +1407,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入或貼上文字"
+          }
+        }
+      }
+    },
+    "input_hint_speech" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type, paste or hold to speak"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入、粘贴，或按住说话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入、貼上，或按住說話"
           }
         }
       }
@@ -1215,6 +1567,72 @@
         }
       }
     },
+    "listening" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在听…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在聆聽…"
+          }
+        }
+      }
+    },
+    "mic_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To speak instead of typing, allow VoxNexus MT to use the microphone in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需用语音代替打字，请在「设置」中允许 VoxNexus MT 使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需用語音代替打字，請在「設定」中允許 VoxNexus MT 使用麥克風。"
+          }
+        }
+      }
+    },
+    "mic_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microphone access is off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风权限已关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麥克風權限已關閉"
+          }
+        }
+      }
+    },
     "model_license" : {
       "localizations" : {
         "en" : {
@@ -1233,6 +1651,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VoxNexus-MT-0.6B 模型以 VoxNexus MT Community License 1.0 授權發佈：%1$@"
+          }
+        }
+      }
+    },
+    "no_asr_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech input in %1$@ needs its open VoxNexus ASR model. Download %2$@ from %3$@, tap it in the Files app to unzip it, then import the folder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@语音输入需要对应的开源 VoxNexus ASR 模型。从 %3$@ 下载 %2$@，在「文件」App 中轻点它解压，然后导入解压出的文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@語音輸入需要對應的開源 VoxNexus ASR 模型。從 %3$@ 下載 %2$@，在「檔案」App 中點一下將它解壓縮，再匯入解壓縮出的資料夾。"
+          }
+        }
+      }
+    },
+    "no_asr_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No speech model yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有语音模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有語音模型"
           }
         }
       }
@@ -1277,6 +1739,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有模型"
+          }
+        }
+      }
+    },
+    "open_settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟設定"
           }
         }
       }
@@ -1374,19 +1858,41 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everything stays on this phone. The app never connects to the network, collects no data and does not write your texts or translations to storage. Your settings and an imported model are kept in the app’s private storage, are not backed up, and are deleted when you delete the app."
+            "value" : "Everything stays on this phone. The app never connects to the network and collects no data. It uses the microphone only while you hold the speak button: the audio is recognized on the phone and never stored. Your texts and translations are not written to storage. Your settings and imported models are kept in the app’s private storage, are not backed up, and are deleted when you delete the app."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有内容都留在这部手机上。本应用不联网，不收集任何数据，也不会把你输入的文字和译文写入存储。设置和导入的模型存放在应用的私有存储中，不参与备份，移除应用时一并删除。"
+            "value" : "所有内容都留在这部手机上。本应用不联网，不收集任何数据。只有在你按住说话按钮时才会使用麦克风，声音在手机上识别，不会保存。你输入的文字和译文不会写入存储。设置和导入的模型存放在应用的私有存储中，不参与备份，移除应用时一并删除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有內容都留在這支手機上。本應用程式不連網，不收集任何資料，也不會把你輸入的文字和譯文寫入儲存空間。設定和匯入的模型存放在應用程式的私有儲存空間中，不納入備份，移除應用程式時一併刪除。"
+            "value" : "所有內容都留在這支手機上。本應用程式不連網，不收集任何資料。只有在你按住說話按鈕時才會使用麥克風，聲音在手機上辨識，不會儲存。你輸入的文字和譯文不會寫入儲存空間。設定和匯入的模型存放在應用程式的私有儲存空間中，不納入備份，移除應用程式時一併刪除。"
+          }
+        }
+      }
+    },
+    "release_to_translate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to translate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放開翻譯"
           }
         }
       }
@@ -1453,6 +1959,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原文 · %1$@"
+          }
+        }
+      }
+    },
+    "speak_hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold to speak · Release to translate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住说话 · 松开翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住說話 · 放開翻譯"
+          }
+        }
+      }
+    },
+    "speak_start" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start speaking"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始说话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始說話"
+          }
+        }
+      }
+    },
+    "speak_stop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop and translate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止并翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止並翻譯"
+          }
+        }
+      }
+    },
+    "speak_unsupported" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech: Chinese and English"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音仅支持中文、英文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音僅支援簡體中文、英文"
+          }
+        }
+      }
+    },
+    "speak_unsupported_hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other languages: apply for the VoxHub SDK"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他语言请申请 VoxHub SDK"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他語言請申請 VoxHub SDK"
+          }
+        }
+      }
+    },
+    "speech_failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition failed (%1$@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音识别失败（%1$@）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音辨識失敗（%1$@）。"
+          }
+        }
+      }
+    },
+    "speech_imported" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech model for %1$@ imported."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@语音模型已导入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@語音模型已匯入。"
+          }
+        }
+      }
+    },
+    "speech_mic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The microphone could not be used. Another app may be recording."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用麦克风，可能有其他应用正在录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用麥克風，可能有其他應用程式正在錄音。"
+          }
+        }
+      }
+    },
+    "speech_model_license" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The VoxNexus ASR speech models are released under the VoxNexus ASR Community License 1.0: %1$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoxNexus ASR 语音模型以 VoxNexus ASR Community License 1.0 发布：%1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoxNexus ASR 語音模型以 VoxNexus ASR Community License 1.0 發布：%1$@"
+          }
+        }
+      }
+    },
+    "speech_no_model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The speech model is missing."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少语音模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少語音模型。"
+          }
+        }
+      }
+    },
+    "speech_no_speech" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No clear speech detected. Hold and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有听清，请按住再说一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有聽清楚，請按住再說一次。"
+          }
+        }
+      }
+    },
+    "speech_too_short" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding the button while you speak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话时请一直按住按钮。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話時請一直按住按鈕。"
           }
         }
       }
@@ -1677,6 +2447,50 @@
         }
       }
     },
+    "status_importing_speech_plain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing speech model…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入语音模型…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在匯入語音模型…"
+          }
+        }
+      }
+    },
+    "status_listening" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在听…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在聆聽…"
+          }
+        }
+      }
+    },
     "status_loading" : {
       "localizations" : {
         "en" : {
@@ -1739,6 +2553,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "就緒"
+          }
+        }
+      }
+    },
+    "status_recognizing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognizing…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别中…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辨識中…"
           }
         }
       }
@@ -1981,6 +2817,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld ms"
+          }
+        }
+      }
+    },
+    "voxhub_apply" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply for the VoxHub SDK"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请 VoxHub SDK"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請 VoxHub SDK"
+          }
+        }
+      }
+    },
+    "voxhub_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The open-source speech models in this app cover Chinese (Simplified) and English. For speech input in %1$@ and other languages, apply for the VoxHub SDK."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本应用使用的开源语音模型只支持中文（简体）和英文。如需%1$@等其他语言的语音输入，请申请 VoxHub SDK。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本應用程式使用的開源語音模型只支援中文（簡體）和英文。如需%1$@等其他語言的語音輸入，請申請 VoxHub SDK。"
+          }
+        }
+      }
+    },
+    "voxhub_no_mail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No email app found. %1$@ has been copied."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到邮件应用，已复制邮箱地址 %1$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到郵件應用程式，已複製電子郵件地址 %1$@。"
+          }
+        }
+      }
+    },
+    "voxhub_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech input in %1$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@语音输入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@語音輸入"
           }
         }
       }

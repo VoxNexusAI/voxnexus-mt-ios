@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Speech input in Chinese (Simplified) and English, as in the Android app: press and hold the speak button, speak,
+  release, and the recognized text is translated. The text shows up while you speak; pauses split a long hold into
+  sentences; a press under half a second does nothing and a hold ends after 60 seconds. Speech is recognized on the
+  phone with the open-source VoxNexus ASR models and the prebuilt VoxNexus-sherpa-mnn XCFramework v0.1.1
+  (`scripts/fetch-sherpa-mnn.sh`, pinned by SHA-256). There is no language identification.
+- For other source languages, Traditional Chinese included, the speak button explains that speech input in those
+  languages comes with the VoxHub SDK and opens an email to partner@voxnexus.ai.
+- Speech models come in the asset pack (`ASR_MODELS` for `scripts/make-asset-pack.sh`), or are imported as the folder
+  the Files app unzips; debug builds also read `Documents/asr/`. Their LICENSE and NOTICE are shown under
+  Open-source licenses.
+- iOS asks for the microphone on the first hold (localized usage description). PRIVACY.md and About > Privacy say
+  how the audio is handled.
+- Home screen: the speak button takes the bottom of the screen, the Translate button moves into the text card, and
+  the language picker marks the languages with speech input.
+
 First version of the iOS app, with the features of VoxNexus MT for Android 0.1.0.
 
 - Offline text translation between the languages of the loaded voxnexus-mt model (33 for the current model), with

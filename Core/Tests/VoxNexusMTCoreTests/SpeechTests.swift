@@ -1,0 +1,381 @@
+import Foundation
+import XCTest
+@testable import VoxNexusMTCore
+
+/// A recognizer that "hears" one word per `samplesPerWord` samples of non-silent audio, from `words` in order, and
+/// reports an endpoint after `endpointAfter` words of a segment.
+final class FakeRecognizer: SpeechRecognizer {
+    private let words: [String]
+    private let samplesPerWord: Int
+    private let endpointAfter: Int
+    private var voiced = 0
+    private var next = 0
+    private var segment: [String] = []
+    var calls: [String] = []
+    var tailSamples = 0
+
+    init(_ words: [String], samplesPerWord: Int = speechSampleRate / 2, endpointAfter: Int = .max) {
+        self.words = words
+        self.samplesPerWord = samplesPerWord
+        self.endpointAfter = endpointAfter
+    }
+
+    func begin() {
+        calls.append("begin")
+        segment = []
+    }
+
+    func accept(_ samples: [Float], count: Int) {
+        if samples.prefix(count).allSatisfy({ $0 == 0 }) {
+            tailSamples += count
+            return
+        }
+        voiced += count
+        while voiced >= samplesPerWord && next < words.count {
+            voiced -= samplesPerWord
+            segment.append(words[next])
+            next += 1
+        }
+    }
+
+    func text() -> String { segment.joined(separator: " ") }
+    func isEndpoint() -> Bool { segment.count >= endpointAfter }
+
+    func reset() {
+        calls.append("reset")
+        segment = []
+    }
+
+    func finish() { calls.append("finish") }
+    func close() { calls.append("close") }
+}
+
+/// `seconds` of audio at a constant level, delivered as fast as it is read.
+final class FakeSource: AudioSource {
+    private var left: Int
+    private let value: Float
+    private let failOpen: Bool
+    var closed = 0
+
+    init(seconds: Double, value: Float = 0.1, failOpen: Bool = false) {
+        left = Int(seconds * Double(speechSampleRate))
+        self.value = value
+        self.failOpen = failOpen
+    }
+
+    func open() throws {
+        if failOpen { throw MicError("in use") }
+    }
+
+    func read(into buffer: inout [Float]) throws -> Int {
+        guard left > 0 else { return -1 }
+        let n = min(buffer.count, left)
+        for i in 0..<n { buffer[i] = value }
+        left -= n
+        return n
+    }
+
+    func close() { closed += 1 }
+}
+
+final class SpeechSessionTests: XCTestCase {
+    private func chunk(_ n: Int, _ value: Float = 0.1) -> [Float] { [Float](repeating: value, count: n) }
+
+    func testJoinsEnglishSegmentsWithSpacesAndChineseWithout() {
+        let en = SpeechSession(recognizer: FakeRecognizer(["good", "morning", "everyone"], endpointAfter: 2),
+                               language: SpeechLanguages.en)
+        en.feed(chunk(speechSampleRate), count: speechSampleRate)
+        en.feed(chunk(speechSampleRate / 2), count: speechSampleRate / 2)
+        XCTAssertEqual("good morning everyone", en.finish())
+
+        let zh = SpeechSession(recognizer: FakeRecognizer(["\u{5927}\u{5bb6}", "\u{65e9}\u{4e0a}\u{597d}"], endpointAfter: 1),
+                               language: SpeechLanguages.zh)
+        zh.feed(chunk(speechSampleRate / 2), count: speechSampleRate / 2)
+        zh.feed(chunk(speechSampleRate / 2), count: speechSampleRate / 2)
+        XCTAssertEqual("\u{5927}\u{5bb6}\u{65e9}\u{4e0a}\u{597d}", zh.finish())
+    }
+
+    func testAnEndpointStartsANewSegmentAndTheTextKeepsTheOldOnes() {
+        let rec = FakeRecognizer(["one", "two", "three"], endpointAfter: 1)
+        let s = SpeechSession(recognizer: rec, language: SpeechLanguages.en)
+        XCTAssertEqual("one", s.feed(chunk(speechSampleRate / 2), count: speechSampleRate / 2))
+        XCTAssertEqual("one two", s.feed(chunk(speechSampleRate / 2), count: speechSampleRate / 2))
+        XCTAssertEqual(["begin", "reset", "reset"], rec.calls)
+    }
+
+    func testFinishPadsTheEndWithSilence() {
+        let rec = FakeRecognizer(["hello"])
+        let s = SpeechSession(recognizer: rec, language: SpeechLanguages.en)
+        s.feed(chunk(speechSampleRate), count: speechSampleRate)
+        XCTAssertEqual("hello", s.finish())
+        XCTAssertEqual(SpeechSession.tailSamples, rec.tailSamples)
+        XCTAssertEqual("finish", rec.calls.last)
+    }
+
+    func testLevelFollowsTheLoudness() {
+        XCTAssertEqual(0, Level.of([Float](repeating: 0, count: 960), count: 960))
+        XCTAssertEqual(1, Level.of(chunk(960, 0.9), count: 960))
+        let quiet = Level.of(chunk(960, 0.01), count: 960)    // -40 dBFS
+        XCTAssertTrue((0.4...0.45).contains(quiet), "\(quiet)")
+    }
+
+    func testOnlySimplifiedChineseAndEnglishHaveSpeech() {
+        XCTAssertEqual("zh", SpeechLanguages.model("zh-Hans"))
+        XCTAssertEqual("en", SpeechLanguages.model("en"))
+        XCTAssertNil(SpeechLanguages.model("zh-Hant"))
+        XCTAssertNil(SpeechLanguages.model("ja"))
+        XCTAssertEqual("zh-Hans", SpeechLanguages.code("zh"))
+    }
+}
+
+final class SpeechInputTests: XCTestCase {
+    private var now: UInt64 = 1_000
+    private let lock = NSLock()
+
+    /// Runs one hold on a queue that starts after the release, so the hold has a known length.
+    private func hold(_ source: AudioSource, _ recognizer: @escaping () throws -> SpeechRecognizer,
+                      releaseAfterMs: UInt64?) -> (SpeechOutcome, [SpeechPhase]) {
+        let queue = DispatchQueue(label: "test-asr")
+        queue.suspend()
+        var phases: [SpeechPhase] = []
+        let input = SpeechInput(queue: queue, clock: { self.lock.withLock { self.now } }) { phase in
+            self.lock.withLock { phases.append(phase) }
+        }
+        let done = expectation(description: "outcome")
+        var outcome: SpeechOutcome?
+        input.start(source: source, language: SpeechLanguages.en, recognizer: recognizer) {
+            outcome = $0
+            done.fulfill()
+        }
+        if let ms = releaseAfterMs {
+            lock.withLock { now += ms }
+            input.stop()
+        }
+        queue.resume()
+        wait(for: [done], timeout: 10)
+        return (outcome!, lock.withLock { phases })
+    }
+
+    private func text(_ o: SpeechOutcome) -> String? {
+        if case let .text(t, _, _) = o { return t }
+        return nil
+    }
+
+    func testAHoldIsRecognizedUpToTheRelease() {
+        let source = FakeSource(seconds: 10)
+        let (outcome, phases) = hold(source, { FakeRecognizer(["good", "morning", "and", "more"]) }, releaseAfterMs: 1_200)
+        // 1.2 s of audio is read (20 chunks of 60 ms), the rest of the source is not
+        guard case let .text(t, audioMs, _) = outcome else { return XCTFail("\(outcome)") }
+        XCTAssertEqual("good morning", t)
+        XCTAssertEqual(1_200, audioMs)
+        XCTAssertEqual(.listening(text: "", level: 0), phases.first)
+        XCTAssertEqual(.recognizing(text: "good morning"), phases.dropLast().last)
+        XCTAssertEqual(.idle, phases.last)
+        XCTAssertGreaterThanOrEqual(source.closed, 1)
+    }
+
+    func testATapIsTooShort() {
+        let (outcome, _) = hold(FakeSource(seconds: 10), { FakeRecognizer(["x"]) }, releaseAfterMs: 300)
+        guard case .tooShort = outcome else { return XCTFail("\(outcome)") }
+    }
+
+    func testAudioWithoutWordsIsNoSpeech() {
+        let (outcome, _) = hold(FakeSource(seconds: 10), { FakeRecognizer([]) }, releaseAfterMs: 2_000)
+        guard case .noSpeech = outcome else { return XCTFail("\(outcome)") }
+    }
+
+    func testABusyMicrophoneFails() {
+        let (outcome, _) = hold(FakeSource(seconds: 1, failOpen: true), { FakeRecognizer(["x"]) }, releaseAfterMs: 1_000)
+        guard case let .failed(e) = outcome, e is MicError else { return XCTFail("\(outcome)") }
+    }
+
+    func testAMissingModelFails() {
+        let (outcome, _) = hold(FakeSource(seconds: 1), { throw AsrModelError(.noModel) }, releaseAfterMs: 1_000)
+        guard case let .failed(e) = outcome else { return XCTFail("\(outcome)") }
+        XCTAssertEqual("speech_no_model", Messages.speech(e).key)
+    }
+
+    func testAHoldEndsByItselfAfterAMinute() {
+        let (outcome, _) = hold(FakeSource(seconds: 90), { FakeRecognizer(["long"]) }, releaseAfterMs: nil)
+        guard case let .text(_, audioMs, _) = outcome else { return XCTFail("\(outcome)") }
+        XCTAssertEqual(60_000, audioMs)
+    }
+
+    func testAFileSourceEndsTheHoldAtItsEnd() {
+        let (outcome, _) = hold(FakeSource(seconds: 1), { FakeRecognizer(["a", "b"]) }, releaseAfterMs: nil)
+        XCTAssertEqual("a b", text(outcome))
+    }
+
+    func testTheWordsBeforeTheRecognizerIsLoadedCount() {
+        let entered = DispatchSemaphore(value: 0)
+        let loaded = DispatchSemaphore(value: 0)
+        let input = SpeechInput(queue: DispatchQueue(label: "test-asr"), clock: { self.lock.withLock { self.now } }) { _ in }
+        let done = expectation(description: "outcome")
+        var outcome: SpeechOutcome?
+        input.start(source: FakeSource(seconds: 10), language: SpeechLanguages.en, recognizer: {
+            entered.signal()
+            loaded.wait()
+            return FakeRecognizer(["hello", "there", "again"])
+        }) {
+            outcome = $0
+            done.fulfill()
+        }
+        entered.wait()
+        // released while the model was still loading: the audio of the whole hold is recognized afterwards
+        lock.withLock { now += 1_500 }
+        input.stop()
+        loaded.signal()
+        wait(for: [done], timeout: 10)
+        XCTAssertEqual("hello there again", outcome.flatMap(text))
+    }
+}
+
+final class AsrModelStoreTests: XCTestCase {
+    private var dir: URL!
+
+    override func setUp() {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("vnmt-asr-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    static let zhTokens = (1...40).map { "\(Character(UnicodeScalar(0x4E00 + $0)!)) \($0)" }.joined(separator: "\n")
+    static let enTokens = (1...40).map { "\u{2581}w\($0) \($0)" }.joined(separator: "\n")
+
+    /// A model folder as the Files app unpacks a model zip into, optionally without one file.
+    static func folder(_ url: URL, tokens: String, skip: String? = nil) throws -> URL {
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        for f in AsrModelStore.files where f != skip {
+            try Data((f == "tokens.txt" ? tokens : "\(url.lastPathComponent) \(f)").utf8).write(to: url.appendingPathComponent(f))
+        }
+        return url
+    }
+
+    private func store(pushed: URL? = nil, freeSpace: Int64? = nil, minModelBytes: Int64 = 0) -> AsrModelStore {
+        AsrModelStore(dir: dir.appendingPathComponent("asr"), pushed: pushed, bundled: nil, freeSpace: { _ in freeSpace },
+                      minModelBytes: minModelBytes)
+    }
+
+    func testImportsTheUnpackedZipAndKeepsIt() throws {
+        let picked = try Self.folder(dir.appendingPathComponent("Downloads/VoxNexus-ASR-zh-mnn"), tokens: Self.zhTokens)
+        let s = store()
+        let staged = try s.stage(from: picked)
+        XCTAssertEqual("zh", staged.language)
+        let m = try s.commit(staged)
+        XCTAssertEqual(dir.appendingPathComponent("asr/zh").path, m.dir.path)
+        XCTAssertEqual(.imported, s.find("zh")?.source)
+        XCTAssertEqual("VoxNexus-ASR-zh-mnn", s.installed()["zh"]?.name)
+        XCTAssertNil(s.find("en"))
+        // the license files of the zip stay with the model
+        XCTAssertEqual("VoxNexus-ASR-zh-mnn LICENSE", try String(contentsOf: m.dir.appendingPathComponent("LICENSE"), encoding: .utf8))
+    }
+
+    func testAFolderAboveTheModelIsFineAndTheLanguageComesFromTheTokens() throws {
+        _ = try Self.folder(dir.appendingPathComponent("Downloads/x/mnn"), tokens: Self.enTokens)
+        let staged = try store().stage(from: dir.appendingPathComponent("Downloads"))
+        XCTAssertEqual("en", staged.language)
+    }
+
+    func testTheZipItselfOrAPartialFolderIsRefused() throws {
+        let zip = dir.appendingPathComponent("VoxNexus-ASR-zh-mnn.zip")
+        try Data("PK".utf8).write(to: zip)
+        XCTAssertThrowsError(try store().stage(from: zip)) { XCTAssertEqual(AsrModelError(.zipped), $0 as? AsrModelError) }
+        let partial = try Self.folder(dir.appendingPathComponent("partial"), tokens: Self.zhTokens, skip: "NOTICE")
+        XCTAssertThrowsError(try store().stage(from: partial)) {
+            XCTAssertEqual(AsrModelError(.notAsrModel), $0 as? AsrModelError)
+        }
+    }
+
+    func testTinyModelFilesAreRefusedBeforeTheRuntimeSeesThem() throws {
+        let picked = try Self.folder(dir.appendingPathComponent("m"), tokens: Self.zhTokens)
+        XCTAssertThrowsError(try store(minModelBytes: 1_000).stage(from: picked)) {
+            XCTAssertEqual(AsrModelError(.notAsrModel), $0 as? AsrModelError)
+        }
+    }
+
+    func testAnImportNeedsFreeSpace() throws {
+        let picked = try Self.folder(dir.appendingPathComponent("m"), tokens: Self.zhTokens)
+        XCTAssertThrowsError(try store(freeSpace: 1_000).stage(from: picked)) {
+            XCTAssertEqual(.notEnoughSpace, ($0 as? AsrModelError)?.kind)
+        }
+    }
+
+    func testAPushedModelComesFirst() throws {
+        let pushed = dir.appendingPathComponent("Documents/asr")
+        _ = try Self.folder(pushed.appendingPathComponent("en"), tokens: Self.enTokens)
+        XCTAssertEqual(.pushed, store(pushed: pushed).find("en")?.source)
+    }
+}
+
+@MainActor
+final class SpeechFlowTests: XCTestCase {
+    private var dir: URL!
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("vnmt-flow-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    private func model(words: [String], speechModel: Bool = true) async throws -> TranslateModel {
+        let gguf = dir.appendingPathComponent("model.gguf")
+        try Data("GGUF....".utf8).write(to: gguf)
+        let store = ModelStore(dir: dir.appendingPathComponent("models"), pushed: gguf, bundled: nil, freeSpace: { _ in nil })
+        let pushed = dir.appendingPathComponent("Documents/asr")
+        if speechModel {
+            _ = try AsrModelStoreTests.folder(pushed.appendingPathComponent("zh"), tokens: AsrModelStoreTests.zhTokens)
+        }
+        let speech = SpeechModels(store: AsrModelStore(dir: dir.appendingPathComponent("asr"), pushed: pushed, bundled: nil),
+                                  open: { _ in FakeRecognizer(words) })
+        let m = TranslateModel(engine: EngineRepository(store: store, engine: FakeEngine()), settings: MemorySettings(),
+                               speechModels: speech)
+        m.engine.start()
+        await m.engine.idle()
+        return m
+    }
+
+    private func settle(_ m: TranslateModel) async {
+        for _ in 0..<500 {
+            if m.speech == .idle && !m.running { return }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTFail("still busy")
+    }
+
+    func testAHoldTypesTheTextAndTranslatesIt() async throws {
+        let m = try await model(words: ["da", "jia"])
+        XCTAssertNil(m.speechBlocker())
+        m.startSpeech(source: FakeSource(seconds: 1))
+        XCTAssertTrue(m.busy)
+        await settle(m)
+        // the recognized text becomes the input and is translated (the fake engine upper-cases)
+        XCTAssertEqual("da jia", m.input)
+        await m.idle()
+        XCTAssertEqual("DA JIA", m.output)
+        XCTAssertNil(m.error)
+    }
+
+    func testOtherSourcesAndMissingModelsOpenADialog() async throws {
+        let m = try await model(words: [], speechModel: false)
+        XCTAssertEqual(.noModel, m.speechBlocker())
+        m.pick(.source, "ja")
+        XCTAssertEqual(.unsupported, m.speechBlocker())
+        m.pick(.source, "en")
+        XCTAssertEqual(.noModel, m.speechBlocker())
+    }
+
+    func testATapLeavesTheInputAndExplains() async throws {
+        let m = try await model(words: ["x"])
+        m.setInput("kept")
+        m.startSpeech(source: FakeSource(seconds: 0.2))
+        await settle(m)
+        XCTAssertEqual("kept", m.input)
+        XCTAssertEqual("speech_too_short", m.error?.key)
+    }
+}

@@ -275,3 +275,106 @@ struct VoxToast: View {
             .accessibilityAddTraits(.updatesFrequently)
     }
 }
+
+/// The speak button: press and hold to speak, release to translate. `onStart` fires when the finger goes down and
+/// `onEnd` when it comes up or the gesture is taken away (a scroll, an alert, the button turning disabled), so every
+/// start has an end. `supported` false draws it as a secondary button, for a source language without a speech model.
+/// VoiceOver gets two actions instead of the hold.
+struct VoxHoldButton: View {
+    let label: String
+    let listening: Bool
+    let level: Float
+    let supported: Bool
+    var enabled = true
+    let onStart: () -> Void
+    let onEnd: () -> Void
+    @GestureState private var pressed = false
+    @Environment(\.vox) private var c
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: VoxDimens.buttonRadius)
+        let fill = !enabled ? c.stone : !supported ? c.card : listening ? c.primary.opacity(0.85) : c.primary
+        let content = !enabled ? c.muted : !supported ? c.primaryText : c.onPrimary
+        HStack(spacing: 10) {
+            if listening {
+                VoxLevelBars(level: level, color: content)
+            } else {
+                Image(systemName: "mic.fill").font(.system(size: 17, weight: .semibold))
+            }
+            Text(label).voxStyle(.button)
+        }
+        .foregroundStyle(content)
+        .frame(maxWidth: .infinity, minHeight: VoxDimens.primaryButton)
+        .background(shape.fill(fill))
+        .overlay {
+            if enabled && !supported { shape.strokeBorder(c.primaryText, lineWidth: VoxDimens.hairline) }
+        }
+        .contentShape(shape)
+        .gesture(DragGesture(minimumDistance: 0).updating($pressed) { _, state, _ in state = true })
+        .onChange(of: pressed) { _, down in
+            if down { onStart() } else { onEnd() }
+        }
+        .sensoryFeedback(trigger: pressed) { _, down in down && supported ? .impact : nil }
+        .disabled(!enabled)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: L.s("speak_start")) { onStart() }
+        .accessibilityAction(named: L.s("speak_stop")) { onEnd() }
+        .accessibilityIdentifier("vnmt.hold")
+    }
+}
+
+/// Five bars that follow the input level (0...1).
+struct VoxLevelBars: View {
+    let level: Float
+    let color: Color
+    private let weights: [CGFloat] = [0.55, 0.85, 1, 0.75, 0.5]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(weights.indices, id: \.self) { i in
+                Capsule()
+                    .fill(color)
+                    .frame(width: 3, height: 4 + 16 * min(max(CGFloat(level) * weights[i], 0), 1))
+            }
+        }
+        .frame(height: 20)
+        .animation(.linear(duration: 0.08), value: level)
+    }
+}
+
+/// A small button inside a card (48 pt touch target, 36 pt drawn) on the soft malachite tint, so that it does not
+/// compete with the speak button below; darker while pressed.
+struct VoxCompactButton: View {
+    let text: String
+    let id: String
+    var enabled = true
+    let action: () -> Void
+    @Environment(\.vox) private var c
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .voxStyle(.button)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 36)
+                .frame(minHeight: VoxDimens.touch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(CompactStyle(enabled: enabled, c: c))
+        .disabled(!enabled)
+        .accessibilityIdentifier(id)
+    }
+
+    private struct CompactStyle: ButtonStyle {
+        let enabled: Bool
+        let c: VoxColors
+
+        func makeBody(configuration: Configuration) -> some View {
+            let fill = !enabled ? c.stone : configuration.isPressed ? c.primary.opacity(0.25) : c.soft
+            configuration.label
+                .foregroundStyle(enabled ? c.primaryText : c.muted)
+                .background(RoundedRectangle(cornerRadius: VoxDimens.buttonRadius).fill(fill).frame(height: 36))
+        }
+    }
+}

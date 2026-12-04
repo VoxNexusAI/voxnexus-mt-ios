@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Python tools
         run: |
-          apt-get update -qq && apt-get install -y -qq python3-venv > /dev/null
+          apt-get update -qq && apt-get install -y -qq python3-venv curl > /dev/null
           python3 -m venv /tmp/venv
           /tmp/venv/bin/pip install -q flake8 -r tools/brand/requirements.txt
       - name: flake8
@@ -40,6 +40,11 @@ jobs:
           fi
       - name: Core tests
         run: swift test --package-path Core
+      - name: Speech runtime binding (Linux build against the prebuilt VoxNexus-sherpa-mnn, no models)
+        shell: bash
+        run: |
+          scripts/fetch-sherpa-mnn.sh host
+          SHERPA_MNN_DIR="$PWD/Engine/build/sherpa-host" swift build --package-path Core --build-tests
 
   ios:
     name: Engine, app, UI tests (iOS simulator)
@@ -67,6 +72,14 @@ jobs:
         if: steps.engine-cache.outputs.cache-hit != 'true'
         run: scripts/build-engine.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            Engine/build/VoxNexusSherpaMnn.xcframework
+            Engine/build/sherpa-mnn.version
+          key: sherpa-mnn-${{ hashFiles('scripts/fetch-sherpa-mnn.sh') }}
+      - name: Speech recognition runtime (prebuilt VoxNexus-sherpa-mnn, pinned by SHA-256)
+        run: scripts/fetch-sherpa-mnn.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: env.HF_TOKEN != ''
         id: model-cache
         with:
@@ -78,6 +91,29 @@ jobs:
           python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
           /tmp/hf/bin/hf download voxnexusai/VoxNexus-MT-0.6B-GGUF VoxNexus-MT-0.6B-Q4_0.gguf --local-dir build/model
           echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.HF_TOKEN != ''
+        id: asr-cache
+        with:
+          path: build/asr
+          key: asr-VoxNexus-ASR-zh-28M-v1-en-24M-v1-mnn
+      - name: Speech models (optional; the token needs read access to the two ASR repositories)
+        if: env.HF_TOKEN != '' && steps.asr-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
+          for spec in zh:VoxNexus-ASR-zh-28M-v1 en:VoxNexus-ASR-en-24M-v1; do
+            lang=${spec%%:*}
+            if /tmp/hf/bin/hf download "voxnexusai/${spec#*:}" "VoxNexus-ASR-$lang-mnn.zip" --local-dir build/asr-zip; then
+              mkdir -p "build/asr/$lang" && unzip -q -j -o "build/asr-zip/VoxNexus-ASR-$lang-mnn.zip" -d "build/asr/$lang"
+            else
+              echo "::notice::no access to the $lang speech model: the real speech test is skipped"
+            fi
+          done
+          # public test speech (Apache-2.0, k2-fsa / sherpa-onnx); nothing is cached without a model
+          if [ -d build/asr/zh ]; then
+            curl -fsSL -o build/asr/zh.wav \
+                https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/resolve/main/test_wavs/0.wav
+          fi
       - name: Core tests (macOS)
         run: swift test --package-path Core
       - name: App and UI tests (simulator)
@@ -90,6 +126,9 @@ jobs:
               --cellularBars 4 --wifiBars 3
           if [ -f build/model/VoxNexus-MT-0.6B-Q4_0.gguf ]; then
             export TEST_RUNNER_VNMT_MODEL="$PWD/build/model/VoxNexus-MT-0.6B-Q4_0.gguf"
+          fi
+          if [ -f build/asr/zh/encoder.mnn ] && [ -f build/asr/zh.wav ]; then
+            export TEST_RUNNER_VNMT_SPEECH_MODELS="$PWD/build/asr" TEST_RUNNER_VNMT_SPEECH_WAV="$PWD/build/asr/zh.wav"
           fi
           mkdir -p build
           # the processes that use the most CPU, every 30 s: the runners are sometimes much slower than usual
@@ -113,6 +152,7 @@ jobs:
           du -sh "$app"
           ls "$app/licenses"
           test ! -e "$app/models"
+          test ! -e "$app/asr"
           test -d "$app/Extensions/VoxNexusMTDownloader.appex"
       - name: Screenshots
         if: always()

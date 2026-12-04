@@ -116,7 +116,8 @@ final class ScreensUITests: XCTestCase {
     @MainActor
     func testTraditionalChineseUi() {
         let app = launch(language: "zh-Hant", locale: "zh_TW")
-        waitFor(app, "vnmt.status", label: "\u{5c31}\u{7dd2}")
+        // the first launch in a new language can take long on a slow runner
+        waitFor(app, "vnmt.status", label: "\u{5c31}\u{7dd2}", timeout: 60)
         XCTAssertEqual("\u{7ffb}\u{8b6f}", element(app, "vnmt.translate").label)
         // the card shows the endonym, the labels the name in the UI language
         XCTAssertTrue(element(app, "vnmt.from").label.contains(simplified))
@@ -158,6 +159,86 @@ final class ScreensUITests: XCTestCase {
         element(app, "vnmt.about").tap()
         waitFor(app, "vnmt.privacy", label: "Everything stays")
         screenshot(app, "real-model-about")
+    }
+
+    // MARK: hold to speak
+
+    /// The fake microphone "speaks" while the button is held and the fake recognizer hears "Good morning, everyone.",
+    /// one word per 0.4 s; the release types the text and translates it.
+    @MainActor
+    func testHoldToSpeakTypesAndTranslates() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.swap").tap()
+        waitFor(app, "vnmt.from", label: "English")
+        waitFor(app, "vnmt.hold", label: "Hold to speak")
+        element(app, "vnmt.hold").press(forDuration: 1.8)
+        waitFor(app, "vnmt.output", label: "\u{5927}\u{5bb6}\u{65e9}\u{4e0a}\u{597d}")
+        waitFor(app, "vnmt.stats", label: "encode 26")
+        XCTAssertEqual("Good morning, everyone.", element(app, "vnmt.input").value as? String)
+        screenshot(app, "speech-result")
+    }
+
+    @MainActor
+    func testATapOnTheSpeakButtonExplainsTheHold() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.hold").tap()
+        waitFor(app, "vnmt.error", label: "Keep holding the button while you speak.")
+    }
+
+    @MainActor
+    func testOtherSourceLanguagesPointToTheVoxHubSdk() {
+        let app = launch()
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.from").tap()
+        let search = element(app, "vnmt.search")
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("japan")
+        element(app, "vnmt.lang.ja").tap()
+        waitFor(app, "vnmt.hold", label: "Speech: Chinese and English")
+        screenshot(app, "speech-other-language")
+        element(app, "vnmt.hold").tap()
+        let alert = app.alerts["Speech input in Japanese"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        XCTAssertTrue(alert.buttons["Apply for the VoxHub SDK"].exists)
+        XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "partner@voxnexus.ai")).firstMatch.exists)
+        screenshot(app, "speech-voxhub")
+        alert.buttons["Close"].tap()
+    }
+
+    @MainActor
+    func testWithoutASpeechModelTheButtonOffersAnImport() {
+        let app = launch("noSpeechModel")
+        waitFor(app, "vnmt.status", label: "Ready")
+        element(app, "vnmt.hold").tap()
+        let alert = app.alerts["No speech model yet"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        XCTAssertTrue(alert.buttons["Import speech model"].exists)
+        alert.buttons["Close"].tap()
+    }
+
+    /// The speech runtime built for iOS with the real models: TEST_RUNNER_VNMT_MODEL, TEST_RUNNER_VNMT_SPEECH_MODELS (a
+    /// folder with zh/ and en/) and TEST_RUNNER_VNMT_SPEECH_WAV (16 kHz mono speech, VNMT_SPEECH_PAIR its pair) name
+    /// files on the Mac; the app recognizes the WAV file as a hold and translates it. Skipped without them.
+    @MainActor
+    func testRecognizesWithTheRealSpeechModel() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let model = env["VNMT_MODEL"], let speech = env["VNMT_SPEECH_MODELS"], let wav = env["VNMT_SPEECH_WAV"],
+              !model.isEmpty, !speech.isEmpty, !wav.isEmpty
+        else { throw XCTSkip("set TEST_RUNNER_VNMT_MODEL, TEST_RUNNER_VNMT_SPEECH_MODELS and TEST_RUNNER_VNMT_SPEECH_WAV") }
+        let app = XCUIApplication()
+        app.launchEnvironment["VNMT_MODEL"] = model
+        app.launchEnvironment["VNMT_SPEECH_MODELS"] = speech
+        app.launchEnvironment["VNMT_SPEECH_WAV"] = wav
+        app.launchEnvironment["VNMT_SPEECH_PAIR"] = env["VNMT_SPEECH_PAIR"] ?? "zh-Hans:en"
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        waitFor(app, "vnmt.stats", label: "tok/s", timeout: 180)
+        XCTAssertFalse((element(app, "vnmt.input").value as? String ?? "").isEmpty)
+        XCTAssertFalse(element(app, "vnmt.output").label.isEmpty)
+        screenshot(app, "real-speech")
     }
 
     // MARK: other pages

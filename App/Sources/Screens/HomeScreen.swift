@@ -14,6 +14,8 @@ struct HomeScreen: View {
     let onAbout: () -> Void
     let onImport: () -> Void
     let onCopy: () -> Void
+    var onHoldStart: () -> Void = {}
+    var onHoldEnd: () -> Void = {}
     @Environment(\.vox) private var c
     @FocusState private var inputFocused: Bool
 
@@ -40,7 +42,7 @@ struct HomeScreen: View {
                             .padding(.bottom, 16)
                     }
                     LanguageCard(
-                        pair: model.pair, enabled: ready && !model.running, onPickSource: onPickSource,
+                        pair: model.pair, enabled: ready && !model.busy, onPickSource: onPickSource,
                         onSwap: { model.swap() }, onPickTarget: onPickTarget
                     )
                     Spacer().frame(height: 12)
@@ -48,14 +50,10 @@ struct HomeScreen: View {
                         InputCard(model: model, focused: $inputFocused)
                         ResultCard(model: model, onCopy: onCopy, onImport: onImport)
                     }
-                    Spacer().frame(height: 12)
-                    VoxPrimaryButton(
-                        text: L.s(model.running ? "stop" : "translate"),
-                        id: "vnmt.translate",
-                        enabled: model.canTranslate
-                    ) {
-                        inputFocused = false
-                        model.translateOrStop()
+                    // the speak button gives its room to the text while the keyboard is open
+                    if !inputFocused {
+                        Spacer().frame(height: 12)
+                        SpeakFooter(model: model, ready: ready, onHoldStart: onHoldStart, onHoldEnd: onHoldEnd)
                     }
                 }
                 .padding(.horizontal, VoxDimens.pageHorizontal)
@@ -83,16 +81,16 @@ private struct CardsLayout: Layout {
     private let spacing: CGFloat = 12
 
     private func heights(_ total: CGFloat) -> (CGFloat, CGFloat) {
-        if scrolling { return (168, 232) }
+        if scrolling { return (184, 232) }
         let free = max(total - spacing, 0)
-        let input = max(120, free * 0.42)
+        let input = max(136, free * 0.42)
         return (input, max(152, free - input))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 320
-        if scrolling { return CGSize(width: width, height: 168 + spacing + 232) }
-        let minimum: CGFloat = 120 + spacing + 152
+        if scrolling { return CGSize(width: width, height: 184 + spacing + 232) }
+        let minimum: CGFloat = 136 + spacing + 152
         return CGSize(width: width, height: max(proposal.height ?? minimum, minimum))
     }
 
@@ -149,7 +147,7 @@ private struct LanguageCard: View {
         let shape = RoundedRectangle(cornerRadius: VoxDimens.cardRadius)
         HStack(spacing: 8) {
             LanguageColumn(label: L.s("from"), code: pair.source, id: "vnmt.from", enabled: enabled,
-                           action: onPickSource)
+                           speech: SpeechLanguages.model(pair.source) != nil, action: onPickSource)
             VoxIconButton(
                 systemName: "arrow.left.arrow.right",
                 label: L.s("swap"),
@@ -174,6 +172,7 @@ private struct LanguageColumn: View {
     let code: String
     let id: String
     let enabled: Bool
+    var speech = false
     let action: () -> Void
     @Environment(\.vox) private var c
 
@@ -187,6 +186,12 @@ private struct LanguageColumn: View {
                         .foregroundStyle(c.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                    if speech {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(c.primaryText)
+                            .accessibilityHidden(true)
+                    }
                     Image(systemName: "chevron.down")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(c.muted)
@@ -223,44 +228,110 @@ private struct InputCard: View {
                 .controlSize(.small)
                 .tint(c.primary)
                 .accessibilityIdentifier("vnmt.paste")
+                .disabled(model.busy)
                 if !model.input.isEmpty {
                     VoxIconButton(systemName: "xmark", label: L.s("clear"), id: "vnmt.clear", tint: c.muted,
-                                  iconSize: 18, enabled: !model.running) { model.clearInput() }
+                                  iconSize: 18, enabled: !model.busy) { model.clearInput() }
                 }
             }
             .frame(minHeight: VoxDimens.touch)
             .padding(.leading, VoxDimens.cardPadding)
             .padding(.trailing, 6)
             .padding(.top, 2)
-            ZStack(alignment: .topLeading) {
-                if model.input.isEmpty {
-                    Text(L.s("input_hint"))
-                        .voxStyle(.input)
-                        .foregroundStyle(c.muted)
-                        .padding(.top, 8)
-                        .padding(.leading, 5)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+            if let heard = model.speech.heard {
+                // while the finger is down the card shows what the recognizer hears; the text field comes back after
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        Text(heard.isEmpty ? L.s("listening") : heard)
+                            .voxStyle(.input)
+                            .foregroundStyle(c.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 8)
+                            .accessibilityIdentifier("vnmt.heard")
+                        Color.clear.frame(height: 1).id("end")
+                    }
+                    .onChange(of: heard) { proxy.scrollTo("end", anchor: .bottom) }
                 }
-                TextEditor(text: Binding(get: { model.input }, set: { model.setInput($0) }))
-                    .voxStyle(.input)
-                    .foregroundStyle(c.ink)
-                    .scrollContentBackground(.hidden)
-                    .autocorrectionDisabled(AppSetup.uiTest)
-                    .focused(focused)
-                    .accessibilityLabel(L.s("input_label"))
-                    .accessibilityIdentifier("vnmt.input")
+                .padding(.horizontal, VoxDimens.cardPadding)
+                .frame(maxHeight: .infinity)
+            } else {
+                ZStack(alignment: .topLeading) {
+                    if model.input.isEmpty {
+                        Text(L.s(model.speechSupported ? "input_hint_speech" : "input_hint"))
+                            .voxStyle(.input)
+                            .foregroundStyle(c.muted)
+                            .padding(.top, 8)
+                            .padding(.leading, 5)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    TextEditor(text: Binding(get: { model.input }, set: { model.setInput($0) }))
+                        .voxStyle(.input)
+                        .foregroundStyle(c.ink)
+                        .scrollContentBackground(.hidden)
+                        .autocorrectionDisabled(AppSetup.uiTest)
+                        .focused(focused)
+                        .accessibilityLabel(L.s("input_label"))
+                        .accessibilityIdentifier("vnmt.input")
+                }
+                // TextEditor insets its text by 5 pt, so the text lines up with the label
+                .padding(.horizontal, VoxDimens.cardPadding - 5)
+                .frame(maxHeight: .infinity)
             }
-            // TextEditor insets its text by 5 pt, so the text lines up with the label
-            .padding(.horizontal, VoxDimens.cardPadding - 5)
-            .frame(maxHeight: .infinity)
-            Text(L.plural("char_count", model.input.count))
+            HStack(spacing: 8) {
+                Text(L.plural("char_count", model.input.count))
+                    .voxStyle(.caption)
+                    .foregroundStyle(c.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VoxCompactButton(text: L.s(model.running ? "stop" : "translate"), id: "vnmt.translate",
+                                 enabled: model.canTranslate) {
+                    focused.wrappedValue = false
+                    model.translateOrStop()
+                }
+            }
+            .padding(.leading, VoxDimens.cardPadding)
+            .padding(.trailing, 8)
+            .padding(.bottom, 2)
+        }
+    }
+}
+
+/// Hold to speak, release to translate; for other source languages the button explains where speech comes from.
+private struct SpeakFooter: View {
+    let model: TranslateModel
+    let ready: Bool
+    let onHoldStart: () -> Void
+    let onHoldEnd: () -> Void
+    @Environment(\.vox) private var c
+
+    private var level: Float? {
+        if case let .listening(_, level) = model.speech { return level }
+        return nil
+    }
+
+    private var recognizing: Bool {
+        if case .recognizing = model.speech { return true }
+        return false
+    }
+
+    var body: some View {
+        let listening = level != nil
+        let label = listening ? "release_to_translate" : model.speechSupported ? "hold_to_speak" : "speak_unsupported"
+        VStack(spacing: 6) {
+            VoxHoldButton(
+                label: L.s(label),
+                listening: listening,
+                level: level ?? 0,
+                supported: model.speechSupported,
+                enabled: ready && !model.running && !recognizing,
+                onStart: onHoldStart,
+                onEnd: onHoldEnd
+            )
+            Text(L.s(model.speechSupported ? "speak_hint" : "speak_unsupported_hint"))
                 .voxStyle(.caption)
                 .foregroundStyle(c.muted)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.horizontal, VoxDimens.cardPadding)
-                .padding(.top, 4)
-                .padding(.bottom, 10)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
         }
     }
 }
@@ -380,7 +451,12 @@ private struct StatusIndicator: View {
         case .loading: return (L.s("status_loading"), false)
         case .noModel: return (L.s("status_no_model"), false)
         case .failed: return (L.s("status_error"), false)
-        case .ready: return model.running ? (L.s("status_translating"), false) : (L.s("status_ready"), true)
+        case .ready:
+            switch model.speech {
+            case .listening: return (L.s("status_listening"), false)
+            case .recognizing: return (L.s("status_recognizing"), false)
+            case .idle: return model.running ? (L.s("status_translating"), false) : (L.s("status_ready"), true)
+            }
         }
     }
 }
