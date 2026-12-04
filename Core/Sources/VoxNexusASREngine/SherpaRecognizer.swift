@@ -27,7 +27,7 @@ public final class SherpaRecognizer: SpeechRecognizer {
         func path(_ name: String) -> String { model.dir.appendingPathComponent(name).path }
         // the C strings must live until the recognizer is created
         let strings = [path("encoder.mnn"), path("decoder.mnn"), path("joiner.mnn"), path("tokens.txt"), "cpu",
-                       "zipformer2", "modified_beam_search"].map { strdup($0) }
+                       "zipformer2", "modified_beam_search"].map { s in s.withCString { strdup($0) } }
         defer { strings.forEach { free($0) } }
         // the settings of the VoxNexus ASR model cards and of the VoxNexus-ASR-Demo apps
         var cfg = SherpaMnnOnlineRecognizerConfig()
