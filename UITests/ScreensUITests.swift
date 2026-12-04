@@ -321,12 +321,15 @@ final class ScreensUITests: XCTestCase {
     @MainActor
     private func waitFor(_ app: XCUIApplication, _ id: String, label: String, timeout: TimeInterval = 30,
                          file: StaticString = #filePath, line: UInt = #line) {
+        // polled by hand: a predicate expectation on the element sometimes missed a label that was long there (CI
+        // runs where the failure message showed the expected text)
         let e = element(app, id)
-        let found = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND label CONTAINS %@", label), object: e)
-        if XCTWaiter().wait(for: [found], timeout: timeout) != .completed {
-            XCTFail("\(id): \"\(e.exists ? e.label : "missing")\" does not contain \"\(label)\"", file: file, line: line)
-        }
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if e.exists && e.label.contains(label) { return }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < deadline
+        XCTFail("\(id): \"\(e.exists ? e.label : "missing")\" does not contain \"\(label)\"", file: file, line: line)
     }
 
     @MainActor
