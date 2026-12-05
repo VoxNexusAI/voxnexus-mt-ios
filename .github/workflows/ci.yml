@@ -101,9 +101,10 @@ jobs:
         if: env.HF_TOKEN != '' && steps.asr-cache.outputs.cache-hit != 'true'
         run: |
           python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
-          for spec in zh:VoxNexus-ASR-zh-28M-v1 en:VoxNexus-ASR-en-24M-v1; do
-            lang=${spec%%:*}
-            if /tmp/hf/bin/hf download "voxnexusai/${spec#*:}" "VoxNexus-ASR-$lang-mnn.zip" --local-dir build/asr-zip; then
+          for spec in zh:VoxNexus-ASR-zh-28M-v1:1fb560b15c0a6ed0a56aba9162707f2a1317305212d53ec19239d0b78a711209 en:VoxNexus-ASR-en-24M-v1:5669503f4cb000749501a51a5e9d03d7c0156fcd18ec0667b1a0e0efa13171a7; do
+            lang=${spec%%:*}; repo=${spec#*:}; sha=${repo#*:}; repo=${repo%%:*}
+            if /tmp/hf/bin/hf download "voxnexusai/$repo" "VoxNexus-ASR-$lang-mnn.zip" --local-dir build/asr-zip; then
+              echo "$sha  build/asr-zip/VoxNexus-ASR-$lang-mnn.zip" | shasum -a 256 -c
               mkdir -p "build/asr/$lang" && unzip -q -j -o "build/asr-zip/VoxNexus-ASR-$lang-mnn.zip" -d "build/asr/$lang"
             else
               echo "::notice::no access to the $lang speech model: the real speech test is skipped"
