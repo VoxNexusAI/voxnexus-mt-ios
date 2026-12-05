@@ -252,18 +252,28 @@ private struct InfoRow: View {
     @Environment(\.vox) private var c
 
     var body: some View {
-        HStack(spacing: 16) {
-            Text(key).voxStyle(.body).foregroundStyle(c.ink)
-            Spacer(minLength: 0)
-            Text(value)
-                .voxStyle(.body)
-                .foregroundStyle(c.muted)
-                .multilineTextAlignment(.trailing)
+        // key and value on one line when they fit; otherwise the value goes below the key, still at the end
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                keyText
+                Spacer(minLength: 0)
+                valueText
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                keyText
+                valueText.frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .padding(.horizontal, VoxDimens.cardPadding)
         .padding(.vertical, 10)
         .frame(minHeight: 52)
         .accessibilityElement(children: .combine)
+    }
+
+    private var keyText: some View { Text(key).voxStyle(.body).foregroundStyle(c.ink) }
+
+    private var valueText: some View {
+        Text(value).voxStyle(.body).foregroundStyle(c.muted).multilineTextAlignment(.trailing)
     }
 }
 

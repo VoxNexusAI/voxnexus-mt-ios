@@ -179,19 +179,22 @@ private struct LanguageColumn: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
-                VoxLabel(label)
+                // the mic badge sits next to the label, so that it never shortens the language name
+                HStack(spacing: 4) {
+                    VoxLabel(label)
+                    if speech {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(c.primaryText)
+                            .accessibilityHidden(true)
+                    }
+                }
                 HStack(spacing: 6) {
                     Text(Languages.nativeName(code))
                         .voxStyle(.language)
                         .foregroundStyle(c.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    if speech {
-                        Image(systemName: "mic.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(c.primaryText)
-                            .accessibilityHidden(true)
-                    }
                     Image(systemName: "chevron.down")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(c.muted)
