@@ -52,7 +52,8 @@ Read [docs/architecture.md](docs/architecture.md) first. The things that are eas
   `scripts/fetch-sherpa-mnn.sh` puts into `Headers/CSherpaMnn/` so it does not collide with the engine's) and links
   `Engine/build/VoxNexusSherpaMnn.xcframework`. The MNN runtime crashes on a file that is not a model, so imports
   check the .mnn sizes before the test load. `VoxHoldButton` reports an end for every start (GestureState); RootView
-  ends a hold when the scene leaves the foreground.
+  ends a hold when the scene leaves the foreground. The recognizer uses 2 threads on devices but 1 on the simulator:
+  with 2, the CI simulator recognized about 45 times slower than real time and the real-speech UI test timed out.
 
 ## Repository rules
 
