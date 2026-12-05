@@ -55,6 +55,15 @@ public protocol HostedModel: Sendable {
     func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int?
     /// The local file for a path in the asset pack, e.g. `models/model.json`; valid for the life of the process.
     func url(for path: String) throws -> URL
+    /// Like `ensureLocal`, but first asks the server for a newer version and waits until that one is local; needs
+    /// the network. For a pack on the device that predates files the app now needs (the speech models).
+    func update(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int?
+}
+
+extension HostedModel {
+    public func update(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
+        try await ensureLocal(onProgress: onProgress)
+    }
 }
 
 /// Finds the model to load, in this order:

@@ -606,6 +606,94 @@
       },
       "shouldTranslate" : false
     },
+    "asr_download_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Chinese and English speech models come with the app: %1$lld%% downloaded. Hold to speak once the download is done."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文和英文语音模型随 App 下载，已完成 %1$lld%%。下载完成后即可按住说话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文和英文語音模型隨 App 下載，已完成 %1$lld%%。下載完成後即可按住說話。"
+          }
+        }
+      }
+    },
+    "asr_download_failed_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The speech models could not be downloaded. Check the network connection and press the speak button again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法下载语音模型。请检查网络连接后再按一次说话按钮。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法下載語音模型。請檢查網路連線後再按一次說話按鈕。"
+          }
+        }
+      }
+    },
+    "asr_download_failed_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech models not downloaded"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型下载失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型下載失敗"
+          }
+        }
+      }
+    },
+    "asr_download_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech models are downloading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型正在下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型正在下載"
+          }
+        }
+      }
+    },
     "back" : {
       "localizations" : {
         "en" : {
@@ -2399,6 +2487,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下載模型 %1$lld%%"
+          }
+        }
+      }
+    },
+    "status_downloading_speech" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading speech models %1$lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载语音模型 %1$lld%%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下載語音模型 %1$lld%%"
           }
         }
       }

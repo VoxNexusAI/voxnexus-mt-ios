@@ -101,7 +101,12 @@ SpeechInput, one hold on SpeechInput.queue:  AudioSource (MicSource: AVAudioEngi
 - Speech models (`AsrModelStore`): Documents/asr in debug builds, an imported folder (the Files app unzips the model
   zip; only the six expected files are copied, and the runtime must load the model before it replaces the old one),
   `asr/` in the app bundle, or `models/asr/<language>/` of the asset pack. The pack can arrive after the app
-  started, so `SpeechModels` looks again when the translation model is ready and when a press finds no model.
+  started, so `SpeechModels` looks again when the translation model is ready and when a press finds no model. A pack
+  on the device that predates the speech models (an update from a build without them; iOS updates packs in the
+  background, but not at once) is replaced by the newest one: `SpeechModels.fetchFromPack` calls
+  `HostedModel.update` (`ensureLocalAvailability(of:requireLatestVersion:)` from iOS 26.4, `checkForUpdates()`
+  before) when the translation model came from the pack, and again on a press after a failed download; its progress
+  shows in the status line and under the speak button.
 - `scripts/fetch-sherpa-mnn.sh` downloads the prebuilt XCFramework (SHA-256 pinned), keeps only the C header and adds
   a module map in `Headers/CSherpaMnn/`; the static library needs nothing but libc++. `host` fetches the Linux
   libraries, with which the Swift package builds `VoxNexusASREngine` and runs `AsrEngineTests` on real models.

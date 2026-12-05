@@ -125,6 +125,8 @@ struct RootView: View {
         switch model.dialog {
         case .unsupported: return L.s("voxhub_title", Languages.localName(model.pair.source, ui: L.ui))
         case .noModel: return L.s("no_asr_title")
+        case .downloading:
+            return model.speechModels?.download == .failed ? L.s("asr_download_failed_title") : L.s("asr_download_title")
         case .permission: return L.s("mic_title")
         case nil: return ""
         }
@@ -137,6 +139,12 @@ struct RootView: View {
         case .noModel:
             let language = SpeechLanguages.model(model.pair.source) ?? SpeechLanguages.zh
             return L.s("no_asr_body", name, Links.asrZip(language), Links.asrModels[language] ?? "")
+        case .downloading:
+            switch model.speechModels?.download {
+            case let .running(progress): return L.s("asr_download_body", String(Int(progress * 100)))
+            case .failed: return L.s("asr_download_failed_body")
+            case nil: return L.s("asr_download_body", "100")
+            }
         case .permission: return L.s("mic_body")
         }
     }
@@ -152,6 +160,8 @@ struct RootView: View {
                 let language = SpeechLanguages.model(model.pair.source) ?? SpeechLanguages.zh
                 if let link = Links.asrModels[language], let url = URL(string: "https://\(link)") { openURL(url) }
             }
+        case .downloading:
+            EmptyView()
         case .permission:
             Button(L.s("open_settings")) {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

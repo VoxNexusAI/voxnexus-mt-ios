@@ -317,6 +317,15 @@ private struct SpeakFooter: View {
         return false
     }
 
+    /// Under the button: how it works, or the download of the speech models that it waits for.
+    private var hint: String {
+        guard model.speechSupported else { return L.s("speak_unsupported_hint") }
+        if case let .running(progress) = model.speechModels?.download {
+            return L.s("status_downloading_speech", String(Int(progress * 100)))
+        }
+        return L.s("speak_hint")
+    }
+
     var body: some View {
         let listening = level != nil
         let label = listening ? "release_to_translate" : model.speechSupported ? "hold_to_speak" : "speak_unsupported"
@@ -330,7 +339,7 @@ private struct SpeakFooter: View {
                 onStart: onHoldStart,
                 onEnd: onHoldEnd
             )
-            Text(L.s(model.speechSupported ? "speak_hint" : "speak_unsupported_hint"))
+            Text(hint)
                 .voxStyle(.caption)
                 .foregroundStyle(c.muted)
                 .multilineTextAlignment(.center)
@@ -447,6 +456,12 @@ private struct StatusIndicator: View {
         .accessibilityIdentifier("vnmt.status")
     }
 
+    /// The speech models' download, in percent, while it runs.
+    private var speechDownload: String? {
+        if case let .running(progress) = model.speechModels?.download { return String(Int(progress * 100)) }
+        return nil
+    }
+
     private var status: (String, Bool) {
         switch model.engine.state {
         case let .importing(progress): return (L.s("status_importing", String(Int(progress * 100))), false)
@@ -458,7 +473,10 @@ private struct StatusIndicator: View {
             switch model.speech {
             case .listening: return (L.s("status_listening"), false)
             case .recognizing: return (L.s("status_recognizing"), false)
-            case .idle: return model.running ? (L.s("status_translating"), false) : (L.s("status_ready"), true)
+            case .idle:
+                if model.running { return (L.s("status_translating"), false) }
+                if let progress = speechDownload { return (L.s("status_downloading_speech", progress), false) }
+                return (L.s("status_ready"), true)
             }
         }
     }

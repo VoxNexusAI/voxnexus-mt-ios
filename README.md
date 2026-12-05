@@ -178,7 +178,10 @@ hold into sentences. A press shorter than half a second does nothing; a hold end
 | [voxnexusai/VoxNexus-ASR-zh-28M-v1](https://huggingface.co/voxnexusai/VoxNexus-ASR-zh-28M-v1) | `VoxNexus-ASR-zh-mnn.zip` | 29.5 MiB (32.5 MiB unpacked) |
 | [voxnexusai/VoxNexus-ASR-en-24M-v1](https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1) | `VoxNexus-ASR-en-mnn.zip` | 24.5 MiB (26.9 MiB unpacked) |
 
-TestFlight and App Store builds get both models in the asset pack. Other builds import them: sign in to Hugging Face
+TestFlight and App Store builds get both models in the asset pack. When the pack on the phone predates them (an app
+updated from a build without speech input), the app downloads the newest pack once the translation model is loaded and
+shows the progress ("Downloading speech models"); iOS would otherwise update the pack in the background, but not at
+once. Other builds import them: sign in to Hugging Face
 and accept the license on the model page, download the zip in Safari, tap it in the Files app to unzip it, then hold
 the speak button and tap Import speech model (or use About > Import a speech model) and pick the folder. The app
 copies the model files with the LICENSE and NOTICE of the zip into its private storage and loads the model once to
@@ -211,6 +214,8 @@ iOS downloads the models from Apple, like the app. The details are in
   [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) or rebuild with it.
 - "The model could not be downloaded": the asset pack did not download (no network, or a build that is not from
   TestFlight or the App Store); tap Retry when online, or import the model.
+- "Speech models not downloaded": the newer asset pack with the speech models did not download (no network); press
+  the speak button again when online.
 - The download on Hugging Face fails or asks for access: sign in and accept the license on the model page; for
   `hf download`, log in with `hf auth login` (or set `HF_TOKEN`).
 - "The model could not be loaded": often a download that was cut off; compare the file with `SHA256SUMS` of the model

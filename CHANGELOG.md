@@ -11,7 +11,8 @@
   languages comes with the VoxHub SDK and opens an email to partner@voxnexus.ai.
 - Speech models come in the asset pack (`ASR_MODELS` for `scripts/make-asset-pack.sh`), or are imported as the folder
   the Files app unzips; debug builds also read `Documents/asr/`. Their LICENSE and NOTICE are shown under
-  Open-source licenses.
+  Open-source licenses. An app whose asset pack predates the speech models downloads the newest pack, with its
+  progress on the home screen; models that arrive after the app started count without a restart.
 - iOS asks for the microphone on the first hold (localized usage description). PRIVACY.md and About > Privacy say
   how the audio is handled.
 - Home screen: the speak button takes the bottom of the screen, the Translate button moves into the text card, and

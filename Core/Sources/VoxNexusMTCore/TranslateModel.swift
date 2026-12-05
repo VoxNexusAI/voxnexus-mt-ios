@@ -7,6 +7,9 @@ public enum SpeechDialog: String, Sendable {
     case unsupported
     /// The speech model of the source language is not on the device yet.
     case noModel
+    /// The speech models are being downloaded with a newer asset pack, or that download failed
+    /// (`SpeechModels.download`); a press after a failure tries again.
+    case downloading
     /// The microphone permission is off: only the app settings can give it back.
     case permission
 }
@@ -61,8 +64,10 @@ public final class TranslateModel {
             self.pair = self.pair.supported(by: info.languages)
             self.savePair()
             // the speech models of TestFlight and App Store builds come in the asset pack the translation model
-            // waited for, which may have arrived after the app started
+            // waited for, which may have arrived after the app started; a pack older than the speech models is
+            // updated, with its progress shown like the translation model's
             self.speechModels?.refresh()
+            if info.modelSource == .hosted { self.speechModels?.fetchFromPack { [weak self] in self?.preloadSpeech() } }
             self.preloadSpeech()
         }
     }
@@ -143,9 +148,14 @@ public final class TranslateModel {
     /// permission is the app's part).
     public func speechBlocker() -> SpeechDialog? {
         guard let language = SpeechLanguages.model(pair.source) else { return .unsupported }
+        guard let models = speechModels else { return .noModel }
         // look again before saying it is missing: the asset pack may have arrived since
-        if speechModels?.models[language] == nil { speechModels?.refresh() }
-        return speechModels?.models[language] == nil ? .noModel : nil
+        if models.models[language] == nil { models.refresh() }
+        if models.models[language] != nil { return nil }
+        if case .running = models.download { return .downloading }
+        if engine.state.info?.modelSource == .hosted,
+           models.fetchFromPack(then: { [weak self] in self?.preloadSpeech() }) { return .downloading }
+        return .noModel
     }
 
     /// Loads the speech model of the source language before the first hold.

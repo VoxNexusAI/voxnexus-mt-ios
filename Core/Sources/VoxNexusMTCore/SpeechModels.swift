@@ -196,12 +196,21 @@ public final class SpeechModels {
     public private(set) var importing = false
     /// The last finished import, for the app to report; set back to nil once shown.
     public var importResult: AsrImportResult?
+    /// The download of a newer asset pack with the speech models (`fetchFromPack`), nil when there is none.
+    public private(set) var download: PackDownload?
+
+    public enum PackDownload: Equatable, Sendable {
+        case running(Double)
+        case failed
+    }
 
     @ObservationIgnored private let store: AsrModelStore
     @ObservationIgnored nonisolated(unsafe) private let open: (AsrModel) throws -> SpeechRecognizer
     @ObservationIgnored private let log: (String) -> Void
     /// Only touched on the speech queue.
     @ObservationIgnored nonisolated(unsafe) private var loaded: (String, SpeechRecognizer)?
+    /// The newest asset pack is on the device; asking the server again would not bring the missing models.
+    @ObservationIgnored private var packIsLatest = false
 
     public init(store: AsrModelStore, open: @escaping (AsrModel) throws -> SpeechRecognizer,
                 log: @escaping (String) -> Void = { _ in }) {
@@ -213,6 +222,40 @@ public final class SpeechModels {
 
     public func refresh() {
         models = store.installed()
+    }
+
+    /// TestFlight and App Store builds: the asset pack on the device can be older than the speech models (an app
+    /// updated from a build without them); the system updates it in the background, but not at once. When a language
+    /// has no model, this asks for the newest pack and downloads it as the translation model's download does, then
+    /// looks again. Returns false when there is nothing to fetch: no asset pack, a download running, no model
+    /// missing, or the newest pack already here.
+    @discardableResult
+    public func fetchFromPack(then done: @escaping @MainActor () -> Void = {}) -> Bool {
+        if case .running = download { return false }
+        guard let hosted = store.hosted, !packIsLatest,
+              SpeechLanguages.all.contains(where: { models[$0] == nil }) else { return false }
+        download = .running(0)
+        log("speech models: fetching the newest asset pack")
+        Task {
+            do {
+                let version = try await hosted.update { progress in
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            if case .running = self.download { self.download = .running(min(max(progress, 0), 1)) }
+                        }
+                    }
+                }
+                packIsLatest = true
+                download = nil
+                refresh()
+                log("speech models: asset pack v\(version ?? 0), models \(models.keys.sorted())")
+            } catch {
+                download = .failed
+                log("speech models: asset pack download failed: \(error)")
+            }
+            done()
+        }
+        return true
     }
 
     /// The recognizer for `language`, loading its model if needed; call on the speech queue. Throws `AsrModelError`.

@@ -21,6 +21,10 @@ final class FakeHosted: HostedModel, @unchecked Sendable {
     let root: URL
     var failing = false
     private(set) var downloads = 0
+    /// `update` fails while set; otherwise it runs `newer` (the files of the newer pack) and returns version 4.
+    var updateFailing = false
+    var newer: (() throws -> Void)?
+    private(set) var updates = 0
 
     init(root: URL) {
         self.root = root
@@ -35,6 +39,15 @@ final class FakeHosted: HostedModel, @unchecked Sendable {
     }
 
     func url(for path: String) throws -> URL { root.appendingPathComponent(path) }
+
+    func update(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
+        updates += 1
+        onProgress(0.5)
+        if updateFailing { throw Offline() }
+        try newer?()
+        onProgress(1)
+        return 4
+    }
 }
 
 @MainActor
@@ -155,9 +168,12 @@ final class ModelTests: XCTestCase {
         XCTAssertNil(model.version)
     }
 
-    /// A `models` folder as scripts/bundle-model.sh and scripts/make-asset-pack.sh lay it out.
     private func modelsFolder(_ path: String, terms: Bool = true) throws -> URL {
-        let models = dir.appendingPathComponent(path)
+        try Self.modelsFolder(dir.appendingPathComponent(path), terms: terms)
+    }
+
+    /// A `models` folder as scripts/bundle-model.sh and scripts/make-asset-pack.sh lay it out.
+    static func modelsFolder(_ models: URL, terms: Bool = true) throws -> URL {
         try FileManager.default.createDirectory(at: models, withIntermediateDirectories: true)
         try Data("GGUF1234".utf8).write(to: models.appendingPathComponent("voxnexus-mt.gguf"))
         try Data(#"{"file":"voxnexus-mt.gguf","name":"VoxNexus-MT-0.6B-Q4_0.gguf","size":8}"#.utf8)

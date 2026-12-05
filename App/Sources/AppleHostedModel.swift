@@ -12,8 +12,37 @@ import VoxNexusMTCore
 struct AppleHostedModel: HostedModel {
     static let assetPackID = "model"
 
-    /// Returns the version of the pack (`localVersion(ofAssetPackWithID:)` needs iOS 27.2).
     func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
+        try await local(latest: false, onProgress: onProgress)
+    }
+
+    /// The newest version of the pack, e.g. with the speech models when the one on the device predates them (the
+    /// system updates a pack in the background, but not at once). From iOS 26.4 `ensureLocalAvailability` waits for
+    /// it; before, a check for updates schedules the download and its status updates tell when it is done.
+    func update(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
+        if #available(iOS 26.4, *) { return try await local(latest: true, onProgress: onProgress) }
+        let manager = AssetPackManager.shared
+        let done = Task { () -> (any Error)? in
+            for await update in manager.statusUpdates(forAssetPackWithID: Self.assetPackID) {
+                switch update {
+                case let .downloading(_, progress): onProgress(progress.fractionCompleted)
+                case let .failed(_, error): return error
+                default: break
+                }
+            }
+            return nil
+        }
+        let (updating, _) = try await manager.checkForUpdates()
+        if updating.contains(Self.assetPackID) {
+            if let error = await done.value { throw error }
+        } else {
+            done.cancel()
+        }
+        return try await local(latest: false, onProgress: onProgress)
+    }
+
+    /// Returns the version of the pack (`localVersion(ofAssetPackWithID:)` needs iOS 27.2).
+    private func local(latest: Bool, onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
         let manager = AssetPackManager.shared
         let updates = Task {
             for await update in manager.statusUpdates(forAssetPackWithID: Self.assetPackID) {
@@ -22,7 +51,15 @@ struct AppleHostedModel: HostedModel {
         }
         defer { updates.cancel() }
         let pack = try await manager.assetPack(withID: Self.assetPackID)
-        try await manager.ensureLocalAvailability(of: pack)
+        if latest {
+            if #available(iOS 26.4, *) {
+                try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: true)
+            } else {
+                try await manager.ensureLocalAvailability(of: pack)
+            }
+        } else {
+            try await manager.ensureLocalAvailability(of: pack)
+        }
         onProgress(1)
         return pack.version
     }
