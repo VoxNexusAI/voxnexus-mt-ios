@@ -1,5 +1,5 @@
 name: TestFlight
-# Archives the app (Release, without a bundled model: TestFlight builds get it as the Apple-hosted asset pack, see
+# Archives the app (Release, without bundled models: TestFlight builds get them as the Apple-hosted asset pack, see
 # asset-pack.yml), signs it with Xcode's automatic signing through the App Store Connect API key and uploads it to
 # TestFlight. The build number is the run number of this workflow. By hand only.
 #
@@ -34,6 +34,14 @@ jobs:
       - name: Engine (iOS device and simulator)
         if: steps.engine-cache.outputs.cache-hit != 'true'
         run: scripts/build-engine.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            Engine/build/VoxNexusSherpaMnn.xcframework
+            Engine/build/sherpa-mnn.version
+          key: sherpa-mnn-${{ hashFiles('scripts/fetch-sherpa-mnn.sh') }}
+      - name: Speech recognition runtime (prebuilt VoxNexus-sherpa-mnn, pinned by SHA-256)
+        run: scripts/fetch-sherpa-mnn.sh
       - name: Archive and upload
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -53,6 +61,7 @@ jobs:
               || { grep -E "error:|warning: .*sign" build-archive.log; tail -n 40 build-archive.log; exit 1; }
           app=build/VoxNexusMT.xcarchive/Products/Applications/VoxNexusMT.app
           test ! -e "$app/models"
+          test ! -e "$app/asr"
           test -d "$app/Extensions/VoxNexusMTDownloader.appex"
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Info.plist"
           cat > build/ExportOptions.plist <<EOF
