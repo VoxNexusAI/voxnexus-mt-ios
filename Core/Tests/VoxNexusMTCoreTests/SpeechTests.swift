@@ -370,8 +370,8 @@ final class SpeechFlowTests: XCTestCase {
         XCTAssertEqual(.noModel, m.speechBlocker())
     }
 
-    /// TestFlight and App Store builds: the speech models come in the asset pack of the translation model, which can
-    /// arrive after the app started; they count once it is there, without a restart.
+    /// TestFlight and App Store builds: the speech models come in an asset pack of their own, which can arrive after
+    /// the app started; they count once it is there, without a restart.
     func testSpeechModelsOfTheAssetPackCountOnceItArrives() async throws {
         let gguf = dir.appendingPathComponent("model.gguf")
         try Data("GGUF....".utf8).write(to: gguf)
@@ -382,7 +382,7 @@ final class SpeechFlowTests: XCTestCase {
                                   open: { _ in FakeRecognizer(["x"]) })
         XCTAssertNil(speech.models[SpeechLanguages.zh])
         // the pack arrives while the translation model loads
-        _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("models/asr/zh"), tokens: AsrModelStoreTests.zhTokens)
+        _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("asr/zh"), tokens: AsrModelStoreTests.zhTokens)
         let m = TranslateModel(engine: EngineRepository(store: store, engine: FakeEngine()), settings: MemorySettings(),
                                speechModels: speech)
         m.engine.start()
@@ -392,24 +392,25 @@ final class SpeechFlowTests: XCTestCase {
         // English only later: the next press finds it
         m.pick(.source, "en")
         XCTAssertEqual(.noModel, m.speechBlocker())
-        _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("models/asr/en"), tokens: AsrModelStoreTests.enTokens)
+        _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("asr/en"), tokens: AsrModelStoreTests.enTokens)
         XCTAssertNil(m.speechBlocker())
         XCTAssertEqual(.hosted, speech.models[SpeechLanguages.en]?.source)
     }
 
-    /// The translation model and the speech models from one asset pack, as in TestFlight and App Store builds.
+    /// The translation model's asset pack and the speech models' pack, as in TestFlight and App Store builds; both
+    /// in one folder, as all asset packs of an app share one namespace. Returns the speech models' pack.
     private func hostedModel() throws -> (TranslateModel, SpeechModels, FakeHosted, URL) {
         let pack = dir.appendingPathComponent("pack")
         _ = try ModelTests.modelsFolder(pack.appendingPathComponent("models"))
-        let hosted = FakeHosted(root: pack)
-        let store = ModelStore(dir: dir.appendingPathComponent("models"), pushed: nil, bundled: nil, hosted: hosted,
-                               freeSpace: { _ in nil })
+        let store = ModelStore(dir: dir.appendingPathComponent("models"), pushed: nil, bundled: nil,
+                               hosted: FakeHosted(root: pack), freeSpace: { _ in nil })
+        let speechPack = FakeHosted(root: pack)
         let speech = SpeechModels(store: AsrModelStore(dir: dir.appendingPathComponent("asr"), pushed: nil, bundled: nil,
-                                                       hosted: hosted),
+                                                       hosted: speechPack),
                                   open: { _ in FakeRecognizer(["x"]) })
         let m = TranslateModel(engine: EngineRepository(store: store, engine: FakeEngine()), settings: MemorySettings(),
                                speechModels: speech)
-        return (m, speech, hosted, pack)
+        return (m, speech, speechPack, pack)
     }
 
     private func until(_ condition: () -> Bool) async throws {
@@ -420,24 +421,24 @@ final class SpeechFlowTests: XCTestCase {
         XCTFail("timed out")
     }
 
-    /// An app updated from a build without speech input finds an asset pack without the speech models: it asks for
-    /// the newest pack as soon as the translation model is ready; a press after a failed download tries again.
-    func testAnOlderAssetPackIsUpdatedForTheSpeechModels() async throws {
-        let (m, speech, hosted, pack) = try hostedModel()
-        hosted.updateFailing = true
+    /// An app updated from a build without speech input, or whose speech pack download failed: the app downloads the
+    /// pack as soon as the translation model is ready; a press after a failed download tries again.
+    func testTheSpeechAssetPackIsDownloadedWhenItIsNotThere() async throws {
+        let (m, speech, speechPack, pack) = try hostedModel()
+        speechPack.failing = true
         m.engine.start()
         await m.engine.idle()
         XCTAssertEqual(.hosted, m.engine.state.info?.modelSource)
         try await until { speech.download == .failed }
-        XCTAssertEqual(1, hosted.updates)
+        XCTAssertEqual(1, speechPack.downloads)
         XCTAssertEqual(.downloading, m.speechBlocker())
         try await until { speech.download == .failed }
-        XCTAssertEqual(2, hosted.updates)
-        // back online: the next press brings the newer pack with both models
-        hosted.updateFailing = false
-        hosted.newer = {
-            _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("models/asr/zh"), tokens: AsrModelStoreTests.zhTokens)
-            _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("models/asr/en"), tokens: AsrModelStoreTests.enTokens)
+        XCTAssertEqual(2, speechPack.downloads)
+        // back online: the next press brings the pack with both models
+        speechPack.failing = false
+        speechPack.arrives = {
+            _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("asr/zh"), tokens: AsrModelStoreTests.zhTokens)
+            _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("asr/en"), tokens: AsrModelStoreTests.enTokens)
         }
         XCTAssertEqual(.downloading, m.speechBlocker())
         try await until { speech.download == nil }
@@ -445,17 +446,17 @@ final class SpeechFlowTests: XCTestCase {
         XCTAssertNil(m.speechBlocker())
         m.pick(.source, "en")
         XCTAssertNil(m.speechBlocker())
-        XCTAssertEqual(3, hosted.updates)
+        XCTAssertEqual(3, speechPack.downloads)
     }
 
-    /// The newest pack without a speech model: no more downloads, a press offers the import.
-    func testTheNewestPackWithoutSpeechModelsLeavesTheImport() async throws {
-        let (m, speech, hosted, _) = try hostedModel()
+    /// A speech pack on the device without the model: no more downloads, a press offers the import.
+    func testASpeechPackWithoutTheModelLeavesTheImport() async throws {
+        let (m, speech, speechPack, _) = try hostedModel()
         m.engine.start()
         await m.engine.idle()
-        try await until { speech.download == nil && hosted.updates == 1 }
+        try await until { speech.download == nil && speechPack.downloads == 1 }
         XCTAssertEqual(.noModel, m.speechBlocker())
-        XCTAssertEqual(1, hosted.updates)
+        XCTAssertEqual(1, speechPack.downloads)
     }
 
     func testATapLeavesTheInputAndExplains() async throws {

@@ -211,7 +211,14 @@ struct AboutScreen: View {
     }
 
     private func speechValue(_ language: String) -> String {
-        guard let m = model.speechModels?.models[language] else { return L.s("about_speech_missing") }
+        guard let m = model.speechModels?.models[language] else {
+            // TestFlight and App Store builds: the speech models' asset pack may still be on its way
+            switch model.speechModels?.download {
+            case let .running(progress)?: return L.s("status_downloading_speech", String(Int(progress * 100)))
+            case .failed?: return L.s("asr_download_failed_title")
+            case nil: return L.s("about_speech_missing")
+            }
+        }
         let source: String
         switch m.source {
         case .bundled: source = L.s("about_source_bundled")

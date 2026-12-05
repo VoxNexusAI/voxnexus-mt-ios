@@ -2,7 +2,8 @@
 """App Store Connect API tasks of the app, with a team API key.
 
   python tools/asc/asc.py check                     # read only: key, bundle IDs, app record, asset packs, groups
-  python tools/asc/asc.py upload-asset-pack build/asset-pack/model.aar [--wait]
+  python tools/asc/asc.py upload-asset-pack build/asset-pack/model.aar [--wait]              # translation model
+  python tools/asc/asc.py upload-asset-pack build/asset-pack/asr.aar --pack asr [--wait]   # speech models
 
 The key comes from the environment: ASC_KEY_ID, ASC_ISSUER_ID and either ASC_KEY_P8 (the .p8 text) or
 ASC_KEY_FILE (its path). Nothing secret is printed. Requires PyJWT with cryptography (requirements.txt).
@@ -27,7 +28,7 @@ API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = "ai.voxnexus.mt"
 EXTENSION_ID = "ai.voxnexus.mt.downloader"
 APP_GROUP = "group.ai.voxnexus.mt"
-ASSET_PACK_ID = "model"
+ASSET_PACK_IDS = ("model", "asr")  # AppleHostedModel.translation and .speech
 
 
 class Asc:
@@ -128,26 +129,27 @@ def check(asc, args):
 
 def upload_asset_pack(asc, args):
     path = args.file
+    pack_ident = args.pack
     size = os.path.getsize(path)
     app = find_app(asc, BUNDLE_ID)
     if not app:
         sys.exit(f"no app record for {BUNDLE_ID}")
     packs = asc.call("GET", f"/v1/apps/{app['id']}/backgroundAssets",
-                     query={"filter[assetPackIdentifier]": ASSET_PACK_ID})
+                     query={"filter[assetPackIdentifier]": pack_ident})
     if packs.get("data"):
         pack_id = packs["data"][0]["id"]
     else:
         pack_id = asc.call("POST", "/v1/backgroundAssets", {"data": {
             "type": "backgroundAssets",
-            "attributes": {"assetPackIdentifier": ASSET_PACK_ID},
+            "attributes": {"assetPackIdentifier": pack_ident},
             "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}},
         }})["data"]["id"]
-        print(f"created asset pack {ASSET_PACK_ID}")
+        print(f"created asset pack {pack_ident}")
     version = asc.call("POST", "/v1/backgroundAssetVersions", {"data": {
         "type": "backgroundAssetVersions",
         "relationships": {"backgroundAsset": {"data": {"type": "backgroundAssets", "id": pack_id}}},
     }})["data"]
-    print(f"asset pack {ASSET_PACK_ID}: version {version['attributes'].get('version')}")
+    print(f"asset pack {pack_ident}: version {version['attributes'].get('version')}")
     upload = asc.call("POST", "/v1/backgroundAssetUploadFiles", {"data": {
         "type": "backgroundAssetUploadFiles",
         "attributes": {"assetType": "ASSET", "fileName": os.path.basename(path), "fileSize": size},
@@ -208,8 +210,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="read-only check of the key, bundle IDs, app record and asset packs")
-    up = sub.add_parser("upload-asset-pack", help="upload an asset pack archive as a new version of 'model'")
-    up.add_argument("file", help="the .aar from scripts/make-asset-pack.sh")
+    up = sub.add_parser("upload-asset-pack", help="upload an asset pack archive as the next version of its pack")
+    up.add_argument("file", help="the .aar from scripts/make-asset-pack.sh or scripts/make-asr-asset-pack.sh")
+    up.add_argument("--pack", choices=ASSET_PACK_IDS, default="model",
+                    help="the asset pack ID of the archive: model (default) or asr")
     up.add_argument("--wait", action="store_true", help="wait until App Store Connect has processed it")
     up.add_argument("--timeout", type=int, default=3600, help="seconds to wait (default 3600)")
     args = p.parse_args()

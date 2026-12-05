@@ -14,17 +14,15 @@ struct FakeEngine: EngineFactory {
     }
 }
 
-/// A hosted model whose files are in a folder; the download fails while `failing` is set.
+/// A hosted model whose files are in a folder; the download fails while `failing` is set, otherwise it runs
+/// `arrives` (the files the download brings) and returns version 3.
 final class FakeHosted: HostedModel, @unchecked Sendable {
     struct Offline: Error {}
 
     let root: URL
     var failing = false
+    var arrives: (() throws -> Void)?
     private(set) var downloads = 0
-    /// `update` fails while set; otherwise it runs `newer` (the files of the newer pack) and returns version 4.
-    var updateFailing = false
-    var newer: (() throws -> Void)?
-    private(set) var updates = 0
 
     init(root: URL) {
         self.root = root
@@ -34,20 +32,12 @@ final class FakeHosted: HostedModel, @unchecked Sendable {
         downloads += 1
         onProgress(0.5)
         if failing { throw Offline() }
+        try arrives?()
         onProgress(1)
         return 3
     }
 
     func url(for path: String) throws -> URL { root.appendingPathComponent(path) }
-
-    func update(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? {
-        updates += 1
-        onProgress(0.5)
-        if updateFailing { throw Offline() }
-        try newer?()
-        onProgress(1)
-        return 4
-    }
 }
 
 @MainActor

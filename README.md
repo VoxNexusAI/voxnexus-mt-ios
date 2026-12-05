@@ -116,20 +116,28 @@ Debug builds also load `model.gguf` from the app's Documents folder, which you c
 on the connected iPhone) or, on the simulator, with
 `cp model.gguf "$(xcrun simctl get_app_container booted ai.voxnexus.mt data)/Documents/"`.
 
-### TestFlight and App Store builds: the asset pack
+### TestFlight and App Store builds: the asset packs
 
-These builds do not contain the model. It is an Apple-hosted asset pack (Background Assets) with the ID `model` and
-the essential download policy (`assets/Manifest.json`): iOS downloads it from Apple's servers together with the app,
-so the model is there when the app first opens, and updates it in the background when a new version is uploaded.
-The pack holds what `scripts/bundle-model.sh` puts into the app bundle: the GGUF, `model.json` and the model's
-`LICENSE`, `NOTICE` and `GEMMA_TERMS`, and with `ASR_MODELS=<folder with zh/ and en/>` also the speech models with
-their `LICENSE` and `NOTICE` (`models/asr/<language>/`). If the download has not finished or failed, the app shows the download
-progress or an error with Retry; importing a model works as in any build.
+These builds do not contain the models. They are two Apple-hosted asset packs (Background Assets) with the essential
+download policy: iOS downloads them from Apple's servers together with the app, so the models are there when the app
+first opens, and updates each in the background when a new version of it is uploaded.
+
+- `model` (`assets/Manifest.json`): what `scripts/bundle-model.sh` puts into the app bundle, the GGUF, `model.json`
+  and the model's `LICENSE`, `NOTICE` and `GEMMA_TERMS` (`models/`).
+- `asr` (`assets/Manifest-asr.json`): the Chinese and English speech models, each with the `LICENSE` and `NOTICE` of
+  its zip (`asr/<language>/`).
+
+Two packs, so that a new speech model does not download the translation model again, and the other way round. If a
+download has not finished or failed, the app shows its progress or an error (Retry for the translation model, the
+speak button again for the speech models); importing a model works as in any build.
 
 ```sh
 scripts/make-asset-pack.sh VoxNexus-MT-0.6B-GGUF/VoxNexus-MT-0.6B-Q4_0.gguf   # build/asset-pack/model.aar
+scripts/make-asr-asset-pack.sh <folder with zh/ and en/>                     # build/asset-pack/asr.aar
 ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_FILE=AuthKey.p8 python tools/asc/asc.py upload-asset-pack \
     build/asset-pack/model.aar                                                 # next version of the pack
+ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_FILE=AuthKey.p8 python tools/asc/asc.py upload-asset-pack \
+    build/asset-pack/asr.aar --pack asr
 ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_FILE=AuthKey.p8 python tools/asc/asc.py check
 ```
 
@@ -178,14 +186,14 @@ hold into sentences. A press shorter than half a second does nothing; a hold end
 | [voxnexusai/VoxNexus-ASR-zh-28M-v1](https://huggingface.co/voxnexusai/VoxNexus-ASR-zh-28M-v1) | `VoxNexus-ASR-zh-mnn.zip` | 29.5 MiB (32.5 MiB unpacked) |
 | [voxnexusai/VoxNexus-ASR-en-24M-v1](https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1) | `VoxNexus-ASR-en-mnn.zip` | 24.5 MiB (26.9 MiB unpacked) |
 
-TestFlight and App Store builds get both models in the asset pack. When the pack on the phone predates them (an app
-updated from a build without speech input), the app downloads the newest pack once the translation model is loaded and
-shows the progress ("Downloading speech models"); iOS would otherwise update the pack in the background, but not at
-once. Other builds import them: sign in to Hugging Face
-and accept the license on the model page, download the zip in Safari, tap it in the Files app to unzip it, then hold
-the speak button and tap Import speech model (or use About > Import a speech model) and pick the folder. The app
-copies the model files with the LICENSE and NOTICE of the zip into its private storage and loads the model once to
-check it. Debug builds also load the files copied to `Documents/asr/zh/` or `Documents/asr/en/` (Finder).
+TestFlight and App Store builds get both models in the asset pack `asr`, which iOS downloads with the app. Should it
+not be on the phone yet (an app updated from a build without it, a download that failed), the app downloads it once
+the translation model is loaded and shows the progress ("Downloading speech models"). Other builds import them: sign
+in to Hugging Face and accept the license on the model page, download the zip in Safari, tap it in the Files app to
+unzip it, then hold the speak button and tap Import speech model (or use About > Import a speech model) and pick the
+folder. The app copies the model files with the LICENSE and NOTICE of the zip into its private storage and loads the
+model once to check it. Debug builds also load the files copied to `Documents/asr/zh/` or `Documents/asr/en/`
+(Finder).
 
 The speech models are released under the VoxNexus ASR Community License 1.0 (the LICENSE file of each model
 repository). The LICENSE and NOTICE of the zip stay with every copy of the model, also inside the app, where About >
@@ -214,8 +222,8 @@ iOS downloads the models from Apple, like the app. The details are in
   [VoxNexus-MT-0.6B-GGUF](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF) or rebuild with it.
 - "The model could not be downloaded": the asset pack did not download (no network, or a build that is not from
   TestFlight or the App Store); tap Retry when online, or import the model.
-- "Speech models not downloaded": the newer asset pack with the speech models did not download (no network); press
-  the speak button again when online.
+- "Speech models not downloaded": the asset pack with the speech models did not download (no network); press the
+  speak button again when online.
 - The download on Hugging Face fails or asks for access: sign in and accept the license on the model page; for
   `hf download`, log in with `hf auth login` (or set `HF_TOKEN`).
 - "The model could not be loaded": often a download that was cut off; compare the file with `SHA256SUMS` of the model
@@ -261,7 +269,7 @@ iOS downloads the models from Apple, like the app. The details are in
   app and the UI tests on a macOS runner. The engine submodule is a public repository, so no secret is needed to
   check it out; the optional secret `HF_TOKEN` (an account that accepted the model licenses) adds the tests with the
   real models (the speech test needs read access to the two ASR repositories). Started by hand: `bench.yml` measures the engine with the real model on the macOS runner itself;
-  `asset-pack.yml` uploads the model's asset pack and `testflight.yml` the app to App Store Connect (secrets
+  `asset-pack.yml` uploads an asset pack (`model` or `asr`) and `testflight.yml` the app to App Store Connect (secrets
   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`).
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as described in

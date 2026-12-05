@@ -38,7 +38,8 @@ public struct AsrModelError: Error, Equatable, CustomStringConvertible, Sendable
 /// 1. debug builds only: the files of a model zip copied into Documents/asr/<language>/ (Finder)
 /// 2. a model the user imported: the folder the Files app makes of the zip (`stage`, `commit`)
 /// 3. a model bundled in the app (`asr/<language>/` in the app bundle), read in place
-/// 4. the hosted model (`models/asr/<language>/` of the asset pack that also holds the translation model)
+/// 4. the hosted model: `asr/<language>/` of the speech models' own Apple-hosted asset pack (`asr`), which iOS
+///    downloads with the app like the translation model's pack
 /// Every model keeps the LICENSE and NOTICE of its zip, which the VoxNexus ASR Community License asks to ship with it.
 public final class AsrModelStore: @unchecked Sendable {
     /// The files of a model zip that the app uses and keeps.
@@ -73,7 +74,7 @@ public final class AsrModelStore: @unchecked Sendable {
         if let p = pushed, let m = model(language, in: p.appendingPathComponent(language), source: .pushed) { return m }
         if let m = imported(language) { return m }
         if let b = bundled, let m = model(language, in: b.appendingPathComponent(language), source: .bundled) { return m }
-        if let h = hosted, let tokens = try? h.url(for: "models/asr/\(language)/tokens.txt"),
+        if let h = hosted, let tokens = try? h.url(for: "asr/\(language)/tokens.txt"),
            let m = model(language, in: tokens.deletingLastPathComponent(), source: .hosted) { return m }
         return nil
     }
@@ -196,7 +197,7 @@ public final class SpeechModels {
     public private(set) var importing = false
     /// The last finished import, for the app to report; set back to nil once shown.
     public var importResult: AsrImportResult?
-    /// The download of a newer asset pack with the speech models (`fetchFromPack`), nil when there is none.
+    /// The download of the speech models' asset pack (`fetchFromPack`), nil when there is none.
     public private(set) var download: PackDownload?
 
     public enum PackDownload: Equatable, Sendable {
@@ -209,8 +210,8 @@ public final class SpeechModels {
     @ObservationIgnored private let log: (String) -> Void
     /// Only touched on the speech queue.
     @ObservationIgnored nonisolated(unsafe) private var loaded: (String, SpeechRecognizer)?
-    /// The newest asset pack is on the device; asking the server again would not bring the missing models.
-    @ObservationIgnored private var packIsLatest = false
+    /// The asset pack is on the device; downloading it again would not bring a missing model.
+    @ObservationIgnored private var packIsLocal = false
 
     public init(store: AsrModelStore, open: @escaping (AsrModel) throws -> SpeechRecognizer,
                 log: @escaping (String) -> Void = { _ in }) {
@@ -224,28 +225,28 @@ public final class SpeechModels {
         models = store.installed()
     }
 
-    /// TestFlight and App Store builds: the asset pack on the device can be older than the speech models (an app
-    /// updated from a build without them); the system updates it in the background, but not at once. When a language
-    /// has no model, this asks for the newest pack and downloads it as the translation model's download does, then
-    /// looks again. Returns false when there is nothing to fetch: no asset pack, a download running, no model
-    /// missing, or the newest pack already here.
+    /// TestFlight and App Store builds: iOS downloads the speech models' asset pack with the app, but it may not be on
+    /// the device yet (an app updated from a build without it, a download that failed or was put off). When a
+    /// language has no model, this downloads the pack as the translation model's download does, with its progress,
+    /// then looks again. Returns false when there is nothing to fetch: no asset pack, a download running, no model
+    /// missing, or the pack already here.
     @discardableResult
     public func fetchFromPack(then done: @escaping @MainActor () -> Void = {}) -> Bool {
         if case .running = download { return false }
-        guard let hosted = store.hosted, !packIsLatest,
+        guard let hosted = store.hosted, !packIsLocal,
               SpeechLanguages.all.contains(where: { models[$0] == nil }) else { return false }
         download = .running(0)
-        log("speech models: fetching the newest asset pack")
+        log("speech models: downloading their asset pack")
         Task {
             do {
-                let version = try await hosted.update { progress in
+                let version = try await hosted.ensureLocal { progress in
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
                             if case .running = self.download { self.download = .running(min(max(progress, 0), 1)) }
                         }
                     }
                 }
-                packIsLatest = true
+                packIsLocal = true
                 download = nil
                 refresh()
                 log("speech models: asset pack v\(version ?? 0), models \(models.keys.sorted())")

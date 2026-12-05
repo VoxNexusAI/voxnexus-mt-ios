@@ -45,7 +45,7 @@ targets:
         embed: false
       - target: VoxNexusMTDownloader
         embed: true
-    # the app group that the app and the downloader extension of the model's asset pack share (Background Assets);
+    # the app group that the app and the downloader extension of the asset packs share (Background Assets);
     # App/Info.plist names it in BAAppGroupID
     entitlements:
       path: App/VoxNexusMT.entitlements
@@ -80,7 +80,7 @@ targets:
       - name: Bundle the model
         script: '"$SRCROOT/scripts/bundle-model.sh"'
         basedOnDependencyAnalysis: false
-  # Downloads the model's Apple-hosted asset pack with the app and updates it in the background (AppleHostedModel)
+  # Downloads the Apple-hosted asset packs (models) with the app and updates them in the background (AppleHostedModel)
   VoxNexusMTDownloader:
     type: extensionkit-extension
     platform: iOS

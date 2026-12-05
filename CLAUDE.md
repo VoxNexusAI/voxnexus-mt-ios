@@ -18,13 +18,14 @@ xcodegen generate                               # after editing project.yml (Vox
 xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination 'platform=iOS Simulator,name=iPhone 17'
 flake8 tools/ scripts/
 python tools/brand/make_brand.py --check        # title font covers the UI strings
-scripts/make-asset-pack.sh <model.gguf>         # the model's asset pack, build/asset-pack/model.aar
+scripts/make-asset-pack.sh <model.gguf>         # the translation model's asset pack, build/asset-pack/model.aar
+scripts/make-asr-asset-pack.sh <dir>            # the speech models' asset pack (<dir>/zh, <dir>/en), asr.aar
 python tools/asc/asc.py check                   # App Store Connect, read only (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE)
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same; the iOS job needs a macOS runner, whose minutes are scarce: verify
-what can be verified with `swift test` first. `asset-pack.yml` and `testflight.yml` (by hand) upload the model's
-asset pack and the app to App Store Connect.
+what can be verified with `swift test` first. `asset-pack.yml` (input `pack`: `model` or `asr`) and
+`testflight.yml` (by hand) upload an asset pack and the app to App Store Connect.
 
 ## Architecture
 
@@ -36,9 +37,13 @@ Read [docs/architecture.md](docs/architecture.md) first. The things that are eas
   also uses a per-call flag checked in the streaming callback. Engine calls run on `Translator.engine` only.
 - Logic that can be tested without SwiftUI belongs in `Core/` (TranslateModel, EngineRepository, ModelStore,
   Translator); `App/` holds views and the Background Assets binding (`AppleHostedModel`).
-- The model's asset pack: ID `model` (`AppleHostedModel.assetPackID`, `assets/Manifest.json`, `tools/asc/asc.py`);
-  an archived pack ID can never be used again. The app and `Downloader/` (the downloader extension) share the app
-  group `group.ai.voxnexus.mt` (`project.yml`, `BAAppGroupID` in `App/Info.plist`).
+- Asset packs: ID `model`, the translation model in `models/` (`AppleHostedModel.translation`,
+  `assets/Manifest.json`), and ID `asr`, the speech models in `asr/<language>/` (`AppleHostedModel.speech`,
+  `assets/Manifest-asr.json`); `tools/asc/asc.py` knows both. All packs share one namespace of paths. An archived pack
+  ID can never be used again. Do not put the speech models back into `model`: iOS updates a pack that is already on
+  the device only in the background, so an installed app would wait for them. The app and `Downloader/` (the
+  downloader extension) share the app group `group.ai.voxnexus.mt` (`project.yml`, `BAAppGroupID` in
+  `App/Info.plist`).
 - UI strings: `App/Resources/Localizable.xcstrings`, keys as in the Android app; look them up with `L.s`. After
   editing strings rerun `tools/brand/make_brand.py --serif ... --bold ...`. Never use the Song serif for user text,
   translations or language names.

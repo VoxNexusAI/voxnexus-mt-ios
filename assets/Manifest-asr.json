@@ -1,0 +1,19 @@
+{
+    "assetPackID": "asr",
+    "downloadPolicy": {
+        "essential": {
+            "installationEventTypes": [
+                "firstInstallation",
+                "subsequentUpdate"
+            ]
+        }
+    },
+    "fileSelectors": [
+        {
+            "directory": "asr"
+        }
+    ],
+    "platforms": [
+        "iOS"
+    ]
+}

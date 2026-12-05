@@ -59,7 +59,7 @@ enum AppSetup {
             dir: support.appendingPathComponent("models"),
             pushed: pushed,
             bundled: Bundle.main.url(forResource: "models", withExtension: nil),
-            hosted: AppleHostedModel()
+            hosted: AppleHostedModel.translation
         )
         let engine = EngineRepository(store: store, engine: NativeEngine(), log: log)
         #if DEBUG
@@ -74,7 +74,7 @@ enum AppSetup {
             dir: support.appendingPathComponent("asr"),
             pushed: pushedSpeech,
             bundled: Bundle.main.url(forResource: "asr", withExtension: nil),
-            hosted: AppleHostedModel()
+            hosted: AppleHostedModel.speech
         )
         let speech = SpeechModels(store: speechStore, open: { try SherpaRecognizer.open($0) }, log: log)
         return TranslateModel(engine: engine, settings: FileSettings(url: support.appendingPathComponent("settings.json")),

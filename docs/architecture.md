@@ -7,8 +7,8 @@ app (voxnexus-mt-android): the same screens, design tokens, strings, translation
 App/ (SwiftUI)                 RootView: navigation, file importer, clipboard, toast
   Screens/, Components/,       HomeScreen, LanguagePickerScreen, AboutScreen, LicensesScreen
   Theme/                       VoxTheme: colors, sizes and type of the Android app
-  AppleHostedModel             the model's Apple-hosted asset pack (Background Assets), a HostedModel
-Downloader/                    downloader extension of the asset pack (StoreDownloaderExtension)
+  AppleHostedModel             an Apple-hosted asset pack (Background Assets), a HostedModel: model or asr
+Downloader/                    downloader extension of the asset packs (StoreDownloaderExtension)
         |
 Core/ (Swift package)
   VoxNexusMTCore               TranslateModel (state of the translate screen) -> EngineRepository (model state)
@@ -58,12 +58,13 @@ excluded from backups, with `imported.json`), the model bundled in the app (`mod
 GGUF magic and the free space, copies through a temporary file and replaces the earlier import; a bad import keeps
 the model that was loaded.
 
-The hosted model is the Apple-hosted asset pack `model` (`AppleHostedModel`, `scripts/make-asset-pack.sh`), laid
-out like the bundled `models/`. iOS downloads it with the app (essential download policy); `EngineRepository` calls
-`HostedModel.ensureLocal` (state `downloading` with the progress, `failed` with `ModelError.download` and Retry) and
-then reads it in place. The engine opens the GGUF by path: `AssetPackManager.url(for:)`, or the path of a descriptor
-that Background Assets opens. A bundled or hosted model brings its terms (`PreparedModel.terms`), which the licenses
-page shows. The app and the downloader extension share the app group `group.ai.voxnexus.mt`.
+The hosted model is the Apple-hosted asset pack `model` (`AppleHostedModel.translation`,
+`scripts/make-asset-pack.sh`), laid out like the bundled `models/`. iOS downloads it with the app (essential download
+policy); `EngineRepository` calls `HostedModel.ensureLocal` (state `downloading` with the progress, `failed` with
+`ModelError.download` and Retry) and then reads it in place. The engine opens the GGUF by path:
+`AssetPackManager.url(for:)`, or the path of a descriptor that Background Assets opens. A bundled or hosted model
+brings its terms (`PreparedModel.terms`), which the licenses page shows. The app and the downloader extension share
+the app group `group.ai.voxnexus.mt`.
 
 ## Settings and privacy
 
@@ -100,13 +101,17 @@ SpeechInput, one hold on SpeechInput.queue:  AudioSource (MicSource: AVAudioEngi
   queue reads them; the audio session is active only during a hold.
 - Speech models (`AsrModelStore`): Documents/asr in debug builds, an imported folder (the Files app unzips the model
   zip; only the six expected files are copied, and the runtime must load the model before it replaces the old one),
-  `asr/` in the app bundle, or `models/asr/<language>/` of the asset pack. The pack can arrive after the app
-  started, so `SpeechModels` looks again when the translation model is ready and when a press finds no model. A pack
-  on the device that predates the speech models (an update from a build without them; iOS updates packs in the
-  background, but not at once) is replaced by the newest one: `SpeechModels.fetchFromPack` calls
-  `HostedModel.update` (`ensureLocalAvailability(of:requireLatestVersion:)` from iOS 26.4, `checkForUpdates()`
-  before) when the translation model came from the pack, and again on a press after a failed download; its progress
-  shows in the status line and under the speak button.
+  `asr/` in the app bundle, or `asr/<language>/` of the asset pack `asr` (`AppleHostedModel.speech`,
+  `scripts/make-asr-asset-pack.sh`), a pack of its own: an update of one pack does not download the other's files,
+  and a pack new to an installed app is downloaded like a first one, while iOS updates a pack that is already on the
+  device only in the background, not at once (`ensureLocalAvailability(of:)` returns as soon as any version is
+  there). The pack can arrive after the app started, so `SpeechModels` looks again when the translation model is
+  ready and when a press finds no model. When the pack is not on the device (an update from a build without it, a
+  download that failed), `SpeechModels.fetchFromPack` downloads it (`HostedModel.ensureLocal`) once the translation
+  model came from its pack, and again on a press after a failed download; the progress shows in the status line,
+  under the speak button and in About. All asset packs of the app share one namespace, hence `models/` and `asr/`.
+  `AppleHostedModel.ensureLocal` returns a version only when it downloaded the pack: `assetPack(withID:)` gives the
+  newest on the server, which the pack on the device may predate.
 - `scripts/fetch-sherpa-mnn.sh` downloads the prebuilt XCFramework (SHA-256 pinned), keeps only the C header and adds
   a module map in `Headers/CSherpaMnn/`; the static library needs nothing but libc++. `host` fetches the Linux
   libraries, with which the Swift package builds `VoxNexusASREngine` and runs `AsrEngineTests` on real models.

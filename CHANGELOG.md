@@ -9,10 +9,13 @@
   (`scripts/fetch-sherpa-mnn.sh`, pinned by SHA-256). There is no language identification.
 - For other source languages, Traditional Chinese included, the speak button explains that speech input in those
   languages comes with the VoxHub SDK and opens an email to partner@voxnexus.ai.
-- Speech models come in the asset pack (`ASR_MODELS` for `scripts/make-asset-pack.sh`), or are imported as the folder
-  the Files app unzips; debug builds also read `Documents/asr/`. Their LICENSE and NOTICE are shown under
-  Open-source licenses. An app whose asset pack predates the speech models downloads the newest pack, with its
-  progress on the home screen; models that arrive after the app started count without a restart.
+- Speech models come in an Apple-hosted asset pack of their own, `asr` (`scripts/make-asr-asset-pack.sh`,
+  `asset-pack.yml` with `pack: asr`), which iOS downloads with the app like the translation model's pack `model`;
+  or they are imported as the folder the Files app unzips; debug builds also read `Documents/asr/`. Their LICENSE and
+  NOTICE are shown under Open-source licenses. When the pack is not on the phone yet, the app downloads it, with its
+  progress on the home screen and in About; models that arrive after the app started count without a restart.
+- About shows the version of an asset pack only when the app downloaded it: the version the system reports is the
+  newest on the server, which the pack on the phone may predate.
 - iOS asks for the microphone on the first hold (localized usage description). PRIVACY.md and About > Privacy say
   how the audio is handled.
 - Home screen: the speak button takes the bottom of the screen, the Translate button moves into the text card, and
@@ -26,7 +29,7 @@ First version of the iOS app, with the features of VoxNexus MT for Android 0.1.0
 - Model sources: an Apple-hosted asset pack that iOS downloads with the app (TestFlight and App Store builds),
   bundled in the app at build time, or imported from Files; the asset pack and a bundled model carry the model's
   LICENSE, NOTICE and GEMMA_TERMS.
-- TestFlight: workflows that upload the asset pack and the app (bundle identifier `ai.voxnexus.mt`).
+- TestFlight: workflows that upload the asset packs and the app (bundle identifier `ai.voxnexus.mt`).
 - Bright Song-dynasty styling, light by default with a dark theme one tap away; English, Simplified Chinese and
   Traditional Chinese user interface, also selectable per app in Settings.
 - About page with engine, model and CPU details, the privacy statement, the model terms (VoxNexus MT Community
