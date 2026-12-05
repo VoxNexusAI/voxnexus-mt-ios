@@ -12,8 +12,13 @@ public final class SherpaRecognizer: SpeechRecognizer {
     /// The release of the runtime that scripts/fetch-sherpa-mnn.sh pins (shown under About).
     public static let runtimeVersion = "0.1.1"
 
-    /// Threads of the recognizer, as in the VoxNexus ASR demo apps; the translation engine is idle meanwhile.
+    /// Threads of the recognizer, as in the VoxNexus ASR demo apps; the translation engine is idle meanwhile. The
+    /// simulator gets one: on the CI's small runners a second thread made the recognizer far slower than real time.
+    #if targetEnvironment(simulator)
+    private static let threads: Int32 = 1
+    #else
     private static let threads: Int32 = 2
+    #endif
 
     private init(recognizer: OpaquePointer) {
         self.recognizer = recognizer

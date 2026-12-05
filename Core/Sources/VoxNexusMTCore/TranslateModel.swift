@@ -307,12 +307,14 @@ public final class TranslateModel {
             let pair = LanguagePair(source, target)
             self.pair = pair
             error = nil
+            let started = Date()
             let outcome: SpeechOutcome = await withCheckedContinuation { done in
                 speech = .listening(text: "", level: 0)
                 speechInput.start(source: WavSource(url: file), language: language,
                                   recognizer: { try models.recognizer(language) }) { done.resume(returning: $0) }
             }
-            var json: [String: Any] = ["file": file.lastPathComponent, "source": source]
+            var json: [String: Any] = ["file": file.lastPathComponent, "source": source,
+                                       "listen_ms": Int(Date().timeIntervalSince(started) * 1000)]
             switch outcome {
             case let .text(text, audioMs, recognizeMs):
                 json["text"] = text
