@@ -60,6 +60,10 @@ public final class TranslateModel {
             guard let self else { return }
             self.pair = self.pair.supported(by: info.languages)
             self.savePair()
+            // the speech models of TestFlight and App Store builds come in the asset pack the translation model
+            // waited for, which may have arrived after the app started
+            self.speechModels?.refresh()
+            self.preloadSpeech()
         }
     }
 
@@ -139,6 +143,8 @@ public final class TranslateModel {
     /// permission is the app's part).
     public func speechBlocker() -> SpeechDialog? {
         guard let language = SpeechLanguages.model(pair.source) else { return .unsupported }
+        // look again before saying it is missing: the asset pack may have arrived since
+        if speechModels?.models[language] == nil { speechModels?.refresh() }
         return speechModels?.models[language] == nil ? .noModel : nil
     }
 

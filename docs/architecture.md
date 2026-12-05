@@ -100,7 +100,8 @@ SpeechInput, one hold on SpeechInput.queue:  AudioSource (MicSource: AVAudioEngi
   queue reads them; the audio session is active only during a hold.
 - Speech models (`AsrModelStore`): Documents/asr in debug builds, an imported folder (the Files app unzips the model
   zip; only the six expected files are copied, and the runtime must load the model before it replaces the old one),
-  `asr/` in the app bundle, or `models/asr/<language>/` of the asset pack.
+  `asr/` in the app bundle, or `models/asr/<language>/` of the asset pack. The pack can arrive after the app
+  started, so `SpeechModels` looks again when the translation model is ready and when a press finds no model.
 - `scripts/fetch-sherpa-mnn.sh` downloads the prebuilt XCFramework (SHA-256 pinned), keeps only the C header and adds
   a module map in `Headers/CSherpaMnn/`; the static library needs nothing but libc++. `host` fetches the Linux
   libraries, with which the Swift package builds `VoxNexusASREngine` and runs `AsrEngineTests` on real models.

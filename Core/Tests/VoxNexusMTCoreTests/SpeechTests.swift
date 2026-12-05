@@ -370,6 +370,33 @@ final class SpeechFlowTests: XCTestCase {
         XCTAssertEqual(.noModel, m.speechBlocker())
     }
 
+    /// TestFlight and App Store builds: the speech models come in the asset pack of the translation model, which can
+    /// arrive after the app started; they count once it is there, without a restart.
+    func testSpeechModelsOfTheAssetPackCountOnceItArrives() async throws {
+        let gguf = dir.appendingPathComponent("model.gguf")
+        try Data("GGUF....".utf8).write(to: gguf)
+        let store = ModelStore(dir: dir.appendingPathComponent("models"), pushed: gguf, bundled: nil, freeSpace: { _ in nil })
+        let pack = dir.appendingPathComponent("pack")
+        let speech = SpeechModels(store: AsrModelStore(dir: dir.appendingPathComponent("asr"), pushed: nil, bundled: nil,
+                                                       hosted: FakeHosted(root: pack)),
+                                  open: { _ in FakeRecognizer(["x"]) })
+        XCTAssertNil(speech.models[SpeechLanguages.zh])
+        // the pack arrives while the translation model loads
+        _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("models/asr/zh"), tokens: AsrModelStoreTests.zhTokens)
+        let m = TranslateModel(engine: EngineRepository(store: store, engine: FakeEngine()), settings: MemorySettings(),
+                               speechModels: speech)
+        m.engine.start()
+        await m.engine.idle()
+        XCTAssertEqual(.hosted, speech.models[SpeechLanguages.zh]?.source)
+        XCTAssertNil(m.speechBlocker())
+        // English only later: the next press finds it
+        m.pick(.source, "en")
+        XCTAssertEqual(.noModel, m.speechBlocker())
+        _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("models/asr/en"), tokens: AsrModelStoreTests.enTokens)
+        XCTAssertNil(m.speechBlocker())
+        XCTAssertEqual(.hosted, speech.models[SpeechLanguages.en]?.source)
+    }
+
     func testATapLeavesTheInputAndExplains() async throws {
         let m = try await model(words: ["x"])
         m.setInput("kept")
