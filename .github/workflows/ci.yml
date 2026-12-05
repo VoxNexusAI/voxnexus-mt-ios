@@ -132,14 +132,20 @@ jobs:
             export TEST_RUNNER_VNMT_SPEECH_MODELS="$PWD/build/asr" TEST_RUNNER_VNMT_SPEECH_WAV="$PWD/build/asr/zh.wav"
           fi
           mkdir -p build
+          # the app's own log (VNMT lines, speech model loading): the UI tests cannot read it
+          xcrun simctl spawn "$udid" log stream --level info --style compact \
+              --predicate 'subsystem == "ai.voxnexus.mt"' > build/app.log 2>&1 &
+          applog=$!
           # the processes that use the most CPU, every 30 s: the runners are sometimes much slower than usual
           (while true; do date -u +%T; ps -Ao %cpu=,comm= -r | head -n 6 || true; sleep 30; done) > build/cpu.log 2>&1 &
           sampler=$!
           status=0
           xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination "id=$udid" \
               -parallel-testing-enabled NO -resultBundlePath build/TestResults.xcresult > build/test.log 2>&1 || status=$?
-          kill "$sampler" || true
+          kill "$sampler" "$applog" || true
           grep -E "Test Case .*(passed|failed|skipped)|: error: |Executed [0-9]+ test" build/test.log || true
+          echo "app log, speech lines:"
+          grep -E "VNMT_SPEECH|VNMT_RESULT|VNMT_DONE|speech model" build/app.log | tail -n 40 || true
           tail -n 30 build/test.log
           echo "processes above 20% CPU in the samples (count, process):"
           awk '$1+0 >= 20 {n=split($2, p, "/"); print p[n]}' build/cpu.log | sort | uniq -c | sort -rn | head -n 15
@@ -176,3 +182,4 @@ jobs:
           path: |
             build/TestResults.xcresult
             build/test.log
+            build/app.log

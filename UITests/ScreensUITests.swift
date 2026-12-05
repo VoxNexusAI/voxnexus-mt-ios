@@ -329,7 +329,16 @@ final class ScreensUITests: XCTestCase {
             if e.exists && e.label.contains(label) { return }
             Thread.sleep(forTimeInterval: 0.5)
         } while Date() < deadline
-        XCTFail("\(id): \"\(e.exists ? e.label : "missing")\" does not contain \"\(label)\"", file: file, line: line)
+        // what the screen showed, and whether the app was still running at all
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "failed-\(id)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let status = element(app, "vnmt.status")
+        let input = element(app, "vnmt.input")
+        XCTFail("\(id): \"\(e.exists ? e.label : "missing")\" does not contain \"\(label)\" (app state \(app.state.rawValue), "
+                + "status \"\(status.exists ? status.label : "missing")\", input \"\(input.exists ? (input.value as? String ?? "") : "missing")\")",
+                file: file, line: line)
     }
 
     @MainActor

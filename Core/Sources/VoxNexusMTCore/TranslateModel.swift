@@ -332,6 +332,8 @@ public final class TranslateModel {
                     result["error"] = "exception"
                 }
                 log("VNMT_RESULT " + Self.json(result))
+            } else {
+                onSpeech(outcome)   // shown as after a real hold
             }
             savePair()
             log("VNMT_DONE {\"speech\":1}")

@@ -378,4 +378,39 @@ final class SpeechFlowTests: XCTestCase {
         XCTAssertEqual("kept", m.input)
         XCTAssertEqual("speech_too_short", m.error?.key)
     }
+
+    /// The debug hook of the device tests: a WAV file is recognized like a hold and translated, also when the last
+    /// pair had another target.
+    func testTheDebugHookRecognizesAWavFileAndTranslatesIt() async throws {
+        let m = try await model(words: ["da", "jia"])
+        m.pick(.target, "ja")
+        let wav = dir.appendingPathComponent("speech.wav")
+        try Self.wav(seconds: 1.5).write(to: wav)
+        m.runSpeech(wav, source: "zh-Hans", target: "en")
+        for _ in 0..<500 where m.output.isEmpty {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        await m.idle()
+        XCTAssertEqual(LanguagePair("zh-Hans", "en"), m.pair)
+        XCTAssertEqual("da jia", m.input)
+        XCTAssertEqual("DA JIA", m.output)
+        XCTAssertEqual(.idle, m.speech)
+    }
+
+    /// 16 kHz mono 16-bit PCM with a quiet tone.
+    static func wav(seconds: Double) -> Data {
+        let n = Int(seconds * Double(speechSampleRate))
+        var d = Data()
+        func u32(_ v: Int) { withUnsafeBytes(of: UInt32(v).littleEndian) { d.append(contentsOf: $0) } }
+        func u16(_ v: Int) { withUnsafeBytes(of: UInt16(v).littleEndian) { d.append(contentsOf: $0) } }
+        d.append(contentsOf: Array("RIFF".utf8)); u32(36 + 2 * n); d.append(contentsOf: Array("WAVE".utf8))
+        d.append(contentsOf: Array("fmt ".utf8)); u32(16); u16(1); u16(1); u32(speechSampleRate); u32(2 * speechSampleRate)
+        u16(2); u16(16)
+        d.append(contentsOf: Array("data".utf8)); u32(2 * n)
+        for i in 0..<n {
+            let v = Int16(3000 * sin(Double(i) * 2 * Double.pi * 440 / Double(speechSampleRate)))
+            withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) }
+        }
+        return d
+    }
 }
