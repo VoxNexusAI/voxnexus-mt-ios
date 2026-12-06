@@ -249,6 +249,8 @@ public final class ModelStore: @unchecked Sendable {
     }
 
     static func size(of url: URL) -> Int64? {
+        // a link counts with the size of its file (the speech models' links, AsrModelStore)
+        let url = url.resolvingSymlinksInPath()
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue,
               let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize

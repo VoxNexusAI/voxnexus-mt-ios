@@ -162,6 +162,18 @@ struct AboutScreen: View {
                             InfoRow(key: L.s("about_speech_model", Languages.localName(SpeechLanguages.code(language), ui: L.ui)),
                                     value: speechValue(language))
                         }
+                        // what went wrong with the speech models' asset pack, as the system said it (a tester's report)
+                        if let problem = model.speechModels?.problem {
+                            VoxDivider().padding(.horizontal, VoxDimens.cardPadding)
+                            Text(problem)
+                                .voxStyle(.caption)
+                                .foregroundStyle(c.muted)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, VoxDimens.cardPadding)
+                                .padding(.vertical, 10)
+                                .accessibilityIdentifier("vnmt.speechProblem")
+                        }
                         VoxDivider().padding(.horizontal, VoxDimens.cardPadding)
                         ActionRow(text: L.s(model.speechModels?.importing == true ? "status_importing_speech_plain" : "about_import_speech"),
                                   id: "vnmt.aboutImportSpeech", action: onImportSpeech)

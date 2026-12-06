@@ -16,6 +16,10 @@
   progress on the home screen and in About; models that arrive after the app started count without a restart.
 - About shows the version of an asset pack only when the app downloaded it: the version the system reports is the
   newest on the server, which the pack on the phone may predate.
+- When iOS does not know the speech pack yet (its cached list of the app's asset packs predates it), the app asks
+  the server and downloads it. The speech files of the pack are looked up one by one, linked into one folder if iOS
+  keeps them apart. When the speech models are still missing, About and the speak button's dialog show why: the
+  error iOS gave, or which files the pack lacks.
 - iOS asks for the microphone on the first hold (localized usage description). PRIVACY.md and About > Privacy say
   how the audio is handled.
 - Home screen: the speak button takes the bottom of the screen, the Translate button moves into the text card, and

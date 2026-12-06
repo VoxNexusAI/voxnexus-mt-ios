@@ -138,15 +138,20 @@ struct RootView: View {
         case .unsupported: return L.s("voxhub_body", name) + "\n\n" + Links.voxhubEmail
         case .noModel:
             let language = SpeechLanguages.model(model.pair.source) ?? SpeechLanguages.zh
-            return L.s("no_asr_body", name, Links.asrZip(language), Links.asrModels[language] ?? "")
+            return L.s("no_asr_body", name, Links.asrZip(language), Links.asrModels[language] ?? "") + problemNote
         case .downloading:
             switch model.speechModels?.download {
             case let .running(progress): return L.s("asr_download_body", String(Int(progress * 100)))
-            case .failed: return L.s("asr_download_failed_body")
+            case .failed: return L.s("asr_download_failed_body") + problemNote
             case nil: return L.s("asr_download_body", "100")
             }
         case .permission: return L.s("mic_body")
         }
+    }
+
+    /// What the system said about the speech models' asset pack, below a dialog's text (SpeechModels.problem).
+    private var problemNote: String {
+        model.speechModels?.problem.map { "\n\n" + $0 } ?? ""
     }
 
     @ViewBuilder

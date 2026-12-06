@@ -110,6 +110,11 @@ SpeechInput, one hold on SpeechInput.queue:  AudioSource (MicSource: AVAudioEngi
   download that failed), `SpeechModels.fetchFromPack` downloads it (`HostedModel.ensureLocal`) once the translation
   model came from its pack, and again on a press after a failed download; the progress shows in the status line,
   under the speak button and in About. All asset packs of the app share one namespace, hence `models/` and `asr/`.
+  `AsrModelStore` resolves each file of a hosted model with `url(for:)`, as `ModelStore` does; files that do not
+  share a folder get links in `asr/.hosted/<language>/` (the runtime takes one folder). `assetPack(withID:)` may
+  answer from a cached list of the app's packs that predates a new pack; on an error `AppleHostedModel` calls
+  `checkForUpdates()` and asks again. `SpeechModels.problem` keeps the error or the files the pack lacks
+  (`AsrModelStore.hostedProblem`) for About and the speak button's dialogs: a tester sees it without the system log.
   `AppleHostedModel.ensureLocal` returns a version only when it downloaded the pack: `assetPack(withID:)` gives the
   newest on the server, which the pack on the device may predate.
 - `scripts/fetch-sherpa-mnn.sh` downloads the prebuilt XCFramework (SHA-256 pinned), keeps only the C header and adds

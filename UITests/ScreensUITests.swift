@@ -93,6 +93,10 @@ final class ScreensUITests: XCTestCase {
         let source = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Apple-hosted asset pack v1")).firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 10))
+        // the speech models' pack fails its first download as well: About says what the system said
+        let problem = element(app, "vnmt.speechProblem")
+        XCTAssertTrue(problem.waitForExistence(timeout: 20))
+        XCTAssertEqual("Offline()", problem.label)
         element(app, "vnmt.licenses").tap()
         let terms = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Model: license")).firstMatch
         XCTAssertTrue(terms.waitForExistence(timeout: 10))

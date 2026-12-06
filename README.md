@@ -223,7 +223,8 @@ iOS downloads the models from Apple, like the app. The details are in
 - "The model could not be downloaded": the asset pack did not download (no network, or a build that is not from
   TestFlight or the App Store); tap Retry when online, or import the model.
 - "Speech models not downloaded": the asset pack with the speech models did not download (no network); press the
-  speak button again when online.
+  speak button again when online. About > Speech input shows the error iOS gave, or the files the pack lacks, below
+  the models; include it when you report the problem.
 - The download on Hugging Face fails or asks for access: sign in and accept the license on the model page; for
   `hf download`, log in with `hf auth login` (or set `HF_TOKEN`).
 - "The model could not be loaded": often a download that was cut off; compare the file with `SHA256SUMS` of the model

@@ -168,14 +168,14 @@ enum UITestFakes {
         return (store, FakeEngine(failure: failure))
     }
 
-    /// The speech models of the UI tests: none in the noSpeechModel mode, otherwise fake ones whose recognizer "hears"
-    /// "Good morning, everyone." word by word.
+    /// The speech models of the UI tests: none in the noSpeechModel mode, in the download mode an empty asset pack
+    /// whose first download fails, otherwise fake ones whose recognizer "hears" "Good morning, everyone." word by word.
     @MainActor
     static func speechModels(_ mode: String) -> SpeechModels {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("vnmt-ui-test-asr")
         try? fm.removeItem(at: dir)
-        if mode != "noSpeechModel" {
+        if mode != "noSpeechModel" && mode != "download" {
             for language in SpeechLanguages.all {
                 let d = dir.appendingPathComponent("pushed/\(language)")
                 try? fm.createDirectory(at: d, withIntermediateDirectories: true)
@@ -183,7 +183,8 @@ enum UITestFakes {
             }
         }
         let store = AsrModelStore(dir: dir.appendingPathComponent("imported"), pushed: dir.appendingPathComponent("pushed"),
-                                  bundled: nil)
+                                  bundled: nil,
+                                  hosted: mode == "download" ? FakeHosted(root: dir.appendingPathComponent("pack")) : nil)
         return SpeechModels(store: store, open: { _ in FakeRecognizer() })
     }
 

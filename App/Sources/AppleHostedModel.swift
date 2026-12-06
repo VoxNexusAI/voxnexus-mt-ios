@@ -39,10 +39,28 @@ struct AppleHostedModel: HostedModel {
             }
         }
         defer { updates.cancel() }
-        let pack = try await manager.assetPack(withID: id)
+        let pack = try await Self.assetPack(id, manager)
+        AppSetup.log("asset pack \(id): v\(pack.version) on the server, making it local")
         try await manager.ensureLocalAvailability(of: pack)
         onProgress(1)
         return downloaded.withLock { $0 } ? pack.version : nil
+    }
+
+    /// `assetPack(withID:)` answers from the system's cached list of the app's asset packs when there is one, and that
+    /// list may predate a pack new to an installed app (the speech models' pack): then it asks the server.
+    private static func assetPack(_ id: String, _ manager: AssetPackManager) async throws -> AssetPack {
+        do {
+            return try await manager.assetPack(withID: id)
+        } catch {
+            AppSetup.log("asset pack \(id): \(error); asking the server for the app's asset packs")
+            do {
+                let (updating, removed) = try await manager.checkForUpdates()
+                AppSetup.log("asset packs: updating \(updating.sorted()), removed \(removed.sorted())")
+            } catch {
+                AppSetup.log("asset packs: check for updates failed: \(error)")
+            }
+            return try await manager.assetPack(withID: id)
+        }
     }
 
     /// The engine opens the model by path. `url(for:)` gives one; should the file not be readable there, the path

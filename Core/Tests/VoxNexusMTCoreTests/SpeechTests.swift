@@ -308,6 +308,58 @@ final class AsrModelStoreTests: XCTestCase {
         _ = try Self.folder(pushed.appendingPathComponent("en"), tokens: Self.enTokens)
         XCTAssertEqual(.pushed, store(pushed: pushed).find("en")?.source)
     }
+
+    /// The system may keep the files of an asset pack apart: the store links them into one folder for the runtime
+    /// and keeps the links while they are right.
+    func testHostedFilesKeptApartAreLinkedIntoOneFolder() throws {
+        let hosted = ScatteredHosted(root: dir.appendingPathComponent("pack"))
+        try hosted.put("zh", tokens: Self.zhTokens)
+        try hosted.put("en", tokens: Self.enTokens, skip: "joiner.mnn")
+        let s = AsrModelStore(dir: dir.appendingPathComponent("asr"), pushed: nil, bundled: nil, hosted: hosted)
+        let m = try XCTUnwrap(s.find("zh"))
+        XCTAssertEqual(.hosted, m.source)
+        XCTAssertEqual(dir.appendingPathComponent("asr/.hosted/zh").path, m.dir.path)
+        let bytes = try AsrModelStore.files.reduce(Int64(0)) {
+            $0 + Int64(try Data(contentsOf: hosted.url(for: "asr/zh/\($1)")).count)
+        }
+        XCTAssertEqual(bytes, m.bytes)
+        XCTAssertEqual("zh encoder.mnn", try String(contentsOf: m.dir.appendingPathComponent("encoder.mnn"), encoding: .utf8))
+        XCTAssertNil(s.hostedProblem("zh"))
+        // a wrong link is made again
+        let notice = m.dir.appendingPathComponent("NOTICE").path
+        try FileManager.default.removeItem(atPath: notice)
+        try FileManager.default.createSymbolicLink(atPath: notice, withDestinationPath: dir.appendingPathComponent("gone").path)
+        XCTAssertEqual(m.dir.path, s.find("zh")?.dir.path)
+        XCTAssertEqual(try hosted.url(for: "asr/zh/NOTICE").path, try FileManager.default.destinationOfSymbolicLink(atPath: notice))
+        // a file missing from the pack: no model, and the About screen says which
+        XCTAssertNil(s.find("en"))
+        XCTAssertEqual(true, s.hostedProblem("en")?.hasPrefix("asr/en: no joiner.mnn in "))
+        XCTAssertNil(store().hostedProblem("zh"))
+    }
+}
+
+/// An asset pack whose files the system keeps in a folder each.
+private final class ScatteredHosted: HostedModel, @unchecked Sendable {
+    let root: URL
+
+    init(root: URL) {
+        self.root = root
+    }
+
+    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? { nil }
+
+    func url(for path: String) throws -> URL {
+        root.appendingPathComponent(path.replacingOccurrences(of: "/", with: "_"))
+            .appendingPathComponent((path as NSString).lastPathComponent)
+    }
+
+    func put(_ language: String, tokens: String, skip: String? = nil) throws {
+        for f in AsrModelStore.files where f != skip {
+            let u = try url(for: "asr/\(language)/\(f)")
+            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data((f == "tokens.txt" ? tokens : "\(language) \(f)").utf8).write(to: u)
+        }
+    }
 }
 
 @MainActor
@@ -431,6 +483,7 @@ final class SpeechFlowTests: XCTestCase {
         XCTAssertEqual(.hosted, m.engine.state.info?.modelSource)
         try await until { speech.download == .failed }
         XCTAssertEqual(1, speechPack.downloads)
+        XCTAssertEqual("Offline()", speech.problem)
         XCTAssertEqual(.downloading, m.speechBlocker())
         try await until { speech.download == .failed }
         XCTAssertEqual(2, speechPack.downloads)
@@ -443,6 +496,7 @@ final class SpeechFlowTests: XCTestCase {
         XCTAssertEqual(.downloading, m.speechBlocker())
         try await until { speech.download == nil }
         XCTAssertEqual(.hosted, speech.models[SpeechLanguages.zh]?.source)
+        XCTAssertNil(speech.problem)
         XCTAssertNil(m.speechBlocker())
         m.pick(.source, "en")
         XCTAssertNil(m.speechBlocker())
@@ -457,6 +511,11 @@ final class SpeechFlowTests: XCTestCase {
         try await until { speech.download == nil && speechPack.downloads == 1 }
         XCTAssertEqual(.noModel, m.speechBlocker())
         XCTAssertEqual(1, speechPack.downloads)
+        // the About screen tells what the pack lacks
+        let lines = speech.problem?.components(separatedBy: "\n") ?? []
+        XCTAssertEqual(2, lines.count)
+        XCTAssertEqual(true, lines.first?.hasPrefix("asr/zh: no files in "))
+        XCTAssertEqual(true, lines.last?.hasPrefix("asr/en: no files in "))
     }
 
     func testATapLeavesTheInputAndExplains() async throws {

@@ -74,9 +74,55 @@ public final class AsrModelStore: @unchecked Sendable {
         if let p = pushed, let m = model(language, in: p.appendingPathComponent(language), source: .pushed) { return m }
         if let m = imported(language) { return m }
         if let b = bundled, let m = model(language, in: b.appendingPathComponent(language), source: .bundled) { return m }
-        if let h = hosted, let tokens = try? h.url(for: "asr/\(language)/tokens.txt"),
-           let m = model(language, in: tokens.deletingLastPathComponent(), source: .hosted) { return m }
+        if let h = hosted, let m = hostedModel(language, h) { return m }
         return nil
+    }
+
+    /// The model of `language` in the asset pack. Each file is looked up on its own, as the translation model's are;
+    /// the runtime wants them in one folder, so files that the system keeps apart get links in `dir/.hosted/`.
+    private func hostedModel(_ language: String, _ h: HostedModel) -> AsrModel? {
+        var urls: [String: URL] = [:]
+        for name in Self.files {
+            guard let u = try? h.url(for: "asr/\(language)/\(name)"), (ModelStore.size(of: u) ?? 0) > 0 else { return nil }
+            urls[name] = u
+        }
+        let folders = Set(urls.values.map { $0.deletingLastPathComponent().standardizedFileURL.path })
+        if folders.count == 1, let tokens = urls["tokens.txt"] {
+            return model(language, in: tokens.deletingLastPathComponent(), source: .hosted)
+        }
+        let links = dir.appendingPathComponent(".hosted").appendingPathComponent(language)
+        let fm = FileManager.default
+        let current = urls.allSatisfy { name, u in
+            (try? fm.destinationOfSymbolicLink(atPath: links.appendingPathComponent(name).path)) == u.path
+        }
+        if !current {
+            try? fm.removeItem(at: links)
+            do {
+                try fm.createDirectory(at: links, withIntermediateDirectories: true)
+                for (name, u) in urls {
+                    try fm.createSymbolicLink(atPath: links.appendingPathComponent(name).path, withDestinationPath: u.path)
+                }
+            } catch {
+                return nil
+            }
+        }
+        return model(language, in: links, source: .hosted)
+    }
+
+    /// Why `find` gives no model of `language` from the asset pack, for the About screen: the files it lacks and
+    /// where it looked. Nil when there is no asset pack or the model is there.
+    public func hostedProblem(_ language: String) -> String? {
+        guard let h = hosted else { return nil }
+        var missing: [String] = []
+        var folder = ""
+        for name in Self.files {
+            let u = try? h.url(for: "asr/\(language)/\(name)")
+            if folder.isEmpty, let u { folder = u.deletingLastPathComponent().path }
+            if (u.flatMap { ModelStore.size(of: $0) } ?? 0) == 0 { missing.append(name) }
+        }
+        if missing.isEmpty { return nil }
+        let what = missing.count == Self.files.count ? "no files" : "no " + missing.joined(separator: ", ")
+        return "asr/\(language): \(what) in \(folder.isEmpty ? "the asset packs" : folder)"
     }
 
     /// The models that `find` would load, by language.
@@ -199,6 +245,9 @@ public final class SpeechModels {
     public var importResult: AsrImportResult?
     /// The download of the speech models' asset pack (`fetchFromPack`), nil when there is none.
     public private(set) var download: PackDownload?
+    /// Why the last download of the asset pack failed, or which models it lacked: shown on the About screen, so that
+    /// a tester can tell what went wrong without the system log. Nil when there is nothing to tell.
+    public private(set) var problem: String?
 
     public enum PackDownload: Equatable, Sendable {
         case running(Double)
@@ -223,6 +272,7 @@ public final class SpeechModels {
 
     public func refresh() {
         models = store.installed()
+        if SpeechLanguages.all.allSatisfy({ models[$0] != nil }) { problem = nil }
     }
 
     /// TestFlight and App Store builds: iOS downloads the speech models' asset pack with the app, but it may not be on
@@ -236,6 +286,7 @@ public final class SpeechModels {
         guard let hosted = store.hosted, !packIsLocal,
               SpeechLanguages.all.contains(where: { models[$0] == nil }) else { return false }
         download = .running(0)
+        problem = nil
         log("speech models: downloading their asset pack")
         Task {
             do {
@@ -249,9 +300,14 @@ public final class SpeechModels {
                 packIsLocal = true
                 download = nil
                 refresh()
-                log("speech models: asset pack v\(version ?? 0), models \(models.keys.sorted())")
+                let lacking = SpeechLanguages.all.filter { models[$0] == nil }
+                let why = lacking.compactMap { store.hostedProblem($0) }.joined(separator: "\n")
+                problem = why.isEmpty ? nil : why
+                log("speech models: asset pack v\(version ?? 0), models \(models.keys.sorted())"
+                    + (problem.map { "; \($0)" } ?? ""))
             } catch {
                 download = .failed
+                problem = String(String(describing: error).prefix(300))
                 log("speech models: asset pack download failed: \(error)")
             }
             done()
