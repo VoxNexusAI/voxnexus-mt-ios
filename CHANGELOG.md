@@ -17,9 +17,10 @@
 - About shows the version of an asset pack only when the app downloaded it: the version the system reports is the
   newest on the server, which the pack on the phone may predate.
 - When iOS does not know the speech pack yet (its cached list of the app's asset packs predates it), the app asks
-  the server and downloads it. The speech files of the pack are looked up one by one, linked into one folder if iOS
-  keeps them apart. When the speech models are still missing, About and the speak button's dialog show why: the
-  error iOS gave, or which files the pack lacks.
+  the server and downloads it. The speech files of the pack are looked up one by one off the main thread, linked
+  into one folder if iOS keeps them apart, and copied out of the pack if they cannot be read where they are. When
+  the speech models are still missing, About and the speak button's dialog show why: the error iOS gave, or what
+  the lookup found missing.
 - iOS asks for the microphone on the first hold (localized usage description). PRIVACY.md and About > Privacy say
   how the audio is handled.
 - Home screen: the speak button takes the bottom of the screen, the Translate button moves into the text card, and

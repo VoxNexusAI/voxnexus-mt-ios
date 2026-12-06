@@ -63,6 +63,28 @@ struct AppleHostedModel: HostedModel {
         }
     }
 
+    /// Reads the file through the descriptor Background Assets opens, which works where its path cannot be read.
+    func copy(_ path: String, to target: URL) throws {
+        let source = try AssetPackManager.shared.descriptor(for: FilePath(path), searchingInAssetPackWithID: assetPackID)
+        defer { try? source.close() }
+        let out = try FileDescriptor.open(FilePath(target.path), .writeOnly, options: [.create, .truncate, .exclusiveCreate],
+                                          permissions: [.ownerReadWrite, .groupRead, .otherRead])
+        defer { try? out.close() }
+        var buffer = [UInt8](repeating: 0, count: 1 << 20)
+        while true {
+            let n = try buffer.withUnsafeMutableBytes { try source.read(into: $0) }
+            if n == 0 { break }
+            try buffer.withUnsafeBytes { _ = try out.writeAll(UnsafeRawBufferPointer(rebasing: $0[0..<n])) }
+        }
+    }
+
+    func size(of path: String) -> Int64? {
+        guard let fd = try? AssetPackManager.shared.descriptor(for: FilePath(path), searchingInAssetPackWithID: assetPackID)
+        else { return nil }
+        defer { try? fd.close() }
+        return try? fd.seek(offset: 0, from: .end)
+    }
+
     /// The engine opens the model by path. `url(for:)` gives one; should the file not be readable there, the path
     /// of a descriptor that Background Assets opens is used instead.
     func url(for path: String) throws -> URL {

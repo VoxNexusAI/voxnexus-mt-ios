@@ -316,6 +316,9 @@ final class AsrModelStoreTests: XCTestCase {
         try hosted.put("zh", tokens: Self.zhTokens)
         try hosted.put("en", tokens: Self.enTokens, skip: "joiner.mnn")
         let s = AsrModelStore(dir: dir.appendingPathComponent("asr"), pushed: nil, bundled: nil, hosted: hosted)
+        // Background Assets is asked off the main thread only, in resolveHosted
+        XCTAssertNil(s.find("zh"))
+        let problems = s.resolveHosted()
         let m = try XCTUnwrap(s.find("zh"))
         XCTAssertEqual(.hosted, m.source)
         XCTAssertEqual(dir.appendingPathComponent("asr/.hosted/zh").path, m.dir.path)
@@ -324,18 +327,71 @@ final class AsrModelStoreTests: XCTestCase {
         }
         XCTAssertEqual(bytes, m.bytes)
         XCTAssertEqual("zh encoder.mnn", try String(contentsOf: m.dir.appendingPathComponent("encoder.mnn"), encoding: .utf8))
-        XCTAssertNil(s.hostedProblem("zh"))
+        XCTAssertNil(problems["zh"])
         // a wrong link is made again
         let notice = m.dir.appendingPathComponent("NOTICE").path
         try FileManager.default.removeItem(atPath: notice)
         try FileManager.default.createSymbolicLink(atPath: notice, withDestinationPath: dir.appendingPathComponent("gone").path)
+        s.resolveHosted()
         XCTAssertEqual(m.dir.path, s.find("zh")?.dir.path)
         XCTAssertEqual(try hosted.url(for: "asr/zh/NOTICE").path, try FileManager.default.destinationOfSymbolicLink(atPath: notice))
-        // a file missing from the pack: no model, and the About screen says which
+        // a file missing from the pack: no model, and the About screen says which and that it cannot be copied
         XCTAssertNil(s.find("en"))
-        XCTAssertEqual(true, s.hostedProblem("en")?.hasPrefix("asr/en: no joiner.mnn in "))
-        XCTAssertNil(store().hostedProblem("zh"))
+        let en = try XCTUnwrap(problems["en"])
+        XCTAssertTrue(en.hasPrefix("asr/en: in place: joiner.mnn: nothing readable at "), en)
+        XCTAssertTrue(en.contains("; copy: "), en)
+        XCTAssertEqual([:], store().resolveHosted())
     }
+
+    /// Files that cannot be read by path are copied through the pack, once: the copy counts in the next run too, and
+    /// a file that changed in the pack is copied again.
+    func testHostedFilesUnreadableByPathAreCopiedOnce() throws {
+        let hosted = SealedHosted()
+        for language in SpeechLanguages.all {
+            for f in AsrModelStore.files {
+                hosted.files["asr/\(language)/\(f)"] = Data((f == "tokens.txt"
+                    ? (language == "zh" ? Self.zhTokens : Self.enTokens) : "\(language) \(f)").utf8)
+            }
+        }
+        let asr = dir.appendingPathComponent("asr")
+        let s = AsrModelStore(dir: asr, pushed: nil, bundled: nil, hosted: hosted)
+        XCTAssertEqual([:], s.resolveHosted())
+        XCTAssertEqual(12, hosted.copies)
+        let m = try XCTUnwrap(s.find("zh"))
+        XCTAssertEqual(.hosted, m.source)
+        XCTAssertEqual(asr.appendingPathComponent(".pack/zh").path, m.dir.path)
+        XCTAssertEqual("zh encoder.mnn", try String(contentsOf: m.dir.appendingPathComponent("encoder.mnn"), encoding: .utf8))
+        XCTAssertEqual("en", s.find("en")?.language)
+        // the next run: the copy is there before the pack is looked through, and is not copied again
+        let next = AsrModelStore(dir: asr, pushed: nil, bundled: nil, hosted: hosted)
+        XCTAssertEqual(.hosted, next.find("en")?.source)
+        next.resolveHosted()
+        XCTAssertEqual(12, hosted.copies)
+        // a new version of the pack with another English model
+        hosted.files["asr/en/encoder.mnn"] = Data("en encoder.mnn, version 2".utf8)
+        next.resolveHosted()
+        XCTAssertEqual(18, hosted.copies)
+        XCTAssertEqual("en encoder.mnn, version 2",
+                       try String(contentsOf: asr.appendingPathComponent(".pack/en/encoder.mnn"), encoding: .utf8))
+    }
+}
+
+/// An asset pack whose files cannot be read by path, only through the pack.
+private final class SealedHosted: HostedModel, @unchecked Sendable {
+    var files: [String: Data] = [:]
+    private(set) var copies = 0
+
+    func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int? { nil }
+
+    func url(for path: String) throws -> URL { URL(fileURLWithPath: "/nonexistent/sealed").appendingPathComponent(path) }
+
+    func copy(_ path: String, to target: URL) throws {
+        guard let data = files[path] else { throw CocoaError(.fileNoSuchFile) }
+        try data.write(to: target)
+        copies += 1
+    }
+
+    func size(of path: String) -> Int64? { files[path].map { Int64($0.count) } }
 }
 
 /// An asset pack whose files the system keeps in a folder each.
@@ -439,12 +495,16 @@ final class SpeechFlowTests: XCTestCase {
                                speechModels: speech)
         m.engine.start()
         await m.engine.idle()
+        try await until { speech.models[SpeechLanguages.zh] != nil }
         XCTAssertEqual(.hosted, speech.models[SpeechLanguages.zh]?.source)
         XCTAssertNil(m.speechBlocker())
-        // English only later: the next press finds it
+        // English only later: a press looks through the pack again, and the next one finds it
         m.pick(.source, "en")
         XCTAssertEqual(.noModel, m.speechBlocker())
+        try await Task.sleep(nanoseconds: 100_000_000)
         _ = try AsrModelStoreTests.folder(pack.appendingPathComponent("asr/en"), tokens: AsrModelStoreTests.enTokens)
+        XCTAssertEqual(.noModel, m.speechBlocker())
+        try await until { speech.models[SpeechLanguages.en] != nil }
         XCTAssertNil(m.speechBlocker())
         XCTAssertEqual(.hosted, speech.models[SpeechLanguages.en]?.source)
     }
@@ -514,8 +574,8 @@ final class SpeechFlowTests: XCTestCase {
         // the About screen tells what the pack lacks
         let lines = speech.problem?.components(separatedBy: "\n") ?? []
         XCTAssertEqual(2, lines.count)
-        XCTAssertEqual(true, lines.first?.hasPrefix("asr/zh: no files in "))
-        XCTAssertEqual(true, lines.last?.hasPrefix("asr/en: no files in "))
+        XCTAssertEqual(true, lines.first?.hasPrefix("asr/zh: in place: encoder.mnn: nothing readable at "))
+        XCTAssertEqual(true, lines.last?.hasPrefix("asr/en: in place: encoder.mnn: nothing readable at "))
     }
 
     func testATapLeavesTheInputAndExplains() async throws {

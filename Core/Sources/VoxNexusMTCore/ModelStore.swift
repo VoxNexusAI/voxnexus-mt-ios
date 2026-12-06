@@ -56,6 +56,20 @@ public protocol HostedModel: Sendable {
     func ensureLocal(onProgress: @escaping @Sendable (Double) -> Void) async throws -> Int?
     /// The local file for a path in the asset pack, e.g. `models/model.json`; valid for the life of the process.
     func url(for path: String) throws -> URL
+    /// Copies the file at `path` in the asset pack to `target`, a new file: for a file that cannot be read by path.
+    func copy(_ path: String, to target: URL) throws
+    /// The size of the file at `path` in the asset pack, nil when it cannot be told.
+    func size(of path: String) -> Int64?
+}
+
+extension HostedModel {
+    public func copy(_ path: String, to target: URL) throws {
+        try FileManager.default.copyItem(at: url(for: path), to: target)
+    }
+
+    public func size(of path: String) -> Int64? {
+        (try? url(for: path)).flatMap { ModelStore.size(of: $0) }
+    }
 }
 
 /// Finds the model to load, in this order:

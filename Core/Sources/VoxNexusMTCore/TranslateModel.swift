@@ -65,9 +65,13 @@ public final class TranslateModel {
             self.savePair()
             // TestFlight and App Store builds (the translation model came from its asset pack): the speech models
             // have an asset pack of their own; when it is not on the device yet, it is downloaded now, with its
-            // progress shown like the translation model's
+            // progress shown like the translation model's. Otherwise a pack already here is looked through again.
             self.speechModels?.refresh()
-            if info.modelSource == .hosted { self.speechModels?.fetchFromPack { [weak self] in self?.preloadSpeech() } }
+            if info.modelSource == .hosted {
+                self.speechModels?.fetchFromPack { [weak self] in self?.preloadSpeech() }
+            } else {
+                self.speechModels?.lookAgain { [weak self] in self?.preloadSpeech() }
+            }
             self.preloadSpeech()
         }
     }
@@ -155,6 +159,8 @@ public final class TranslateModel {
         if case .running = models.download { return .downloading }
         if engine.state.info?.modelSource == .hosted,
            models.fetchFromPack(then: { [weak self] in self?.preloadSpeech() }) { return .downloading }
+        // a pack that arrived since counts for the next press
+        models.lookAgain { [weak self] in self?.preloadSpeech() }
         return .noModel
     }
 
