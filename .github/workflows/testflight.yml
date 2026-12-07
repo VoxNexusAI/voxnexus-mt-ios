@@ -2,7 +2,8 @@ name: TestFlight
 # Archives the iPhone app or the Mac app (input platform; Release, without bundled models: TestFlight builds get them
 # as the Apple-hosted asset packs, see asset-pack.yml), signs it with Xcode's automatic signing through the App Store
 # Connect API key and uploads it to TestFlight. The build number is the run number of this workflow, shared by both
-# platforms. The Mac app needs the macOS platform on the app record in App Store Connect. By hand only.
+# platforms. The Mac app needs the macOS platform on the app record in App Store Connect; its archive is signed to run
+# locally, as the team needs no Mac registered then. By hand only.
 #
 # Secrets: APPLE_TEAM_ID, and ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8: a team API key with the Admin role, which
 # automatic signing needs to create certificates and profiles.
@@ -67,11 +68,15 @@ jobs:
                 -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           if [ "$PLATFORM" = mac ]; then
             scheme=VoxNexusMTMac destination='generic/platform=macOS' contents=Contents/ resources=Contents/Resources/
+            # a development profile for the Mac needs a Mac registered to the team: the archive is signed to run
+            # locally (with its entitlements) and the export signs it for the App Store
+            sign=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER=)
           else
             scheme=VoxNexusMT destination='generic/platform=iOS' contents= resources=
+            sign=()
           fi
           xcodebuild archive -project VoxNexusMT.xcodeproj -scheme "$scheme" -configuration Release \
-              -destination "$destination" -archivePath build/VoxNexusMT.xcarchive "${auth[@]}" \
+              -destination "$destination" -archivePath build/VoxNexusMT.xcarchive "${auth[@]}" "${sign[@]}" \
               DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > build-archive.log 2>&1 \
               || { grep -E "error:|warning: .*sign" build-archive.log; tail -n 40 build-archive.log; exit 1; }
           app=build/VoxNexusMT.xcarchive/Products/Applications/VoxNexusMT.app
@@ -79,6 +84,9 @@ jobs:
           test ! -e "$app/${resources}asr"
           test -d "$app/${contents}Extensions/VoxNexusMTDownloader.appex"
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/${contents}Info.plist"
+          if [ "$PLATFORM" = mac ]; then
+            codesign -d --entitlements - "$app" 2>/dev/null | grep -q application-groups
+          fi
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
