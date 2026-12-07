@@ -38,13 +38,14 @@ enum Platform {
 }
 
 extension View {
-    /// The pages draw their own top bar: no navigation bar on the iPhone, no window toolbar (and its back button) on
-    /// the Mac.
+    /// The pages draw their own top bar and back button: no navigation bar on the iPhone; on the Mac no back button
+    /// and no toolbar backing, while the window keeps its close, minimize and zoom buttons (hidden title bar).
     func hidesSystemBar() -> some View {
         #if os(iOS)
         toolbar(.hidden, for: .navigationBar)
         #else
-        toolbar(.hidden, for: .windowToolbar)
+        navigationBarBackButtonHidden(true)
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         #endif
     }
 

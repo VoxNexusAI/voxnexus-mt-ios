@@ -21,7 +21,9 @@ struct VoxNexusMTApp: App {
                 #endif
         }
         #if os(macOS)
-        // one window of about a phone's proportions, as the pages are laid out for; closing it quits the app
+        // one window of about a phone's proportions, as the pages are laid out for; closing it quits the app. The
+        // title bar is see-through: the page shows under it, next to the window buttons.
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 440, height: 860)
         .windowResizability(.contentMinSize)
         .commands { CommandGroup(replacing: .newItem) {} }
