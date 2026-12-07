@@ -9,7 +9,8 @@
                                        an arrow rising out of the fold. Colours of the Song painting "A Thousand Li
                                        of Rivers and Mountains": azurite and malachite. The letters are Noto Serif
                                        CJK SC Bold.
-* App/Assets.xcassets/AppIcon.appiconset   1024 px app icon: default, dark and tinted
+* App/Assets.xcassets/AppIcon.appiconset   1024 px app icon: default, dark and tinted; for the Mac app the
+                                       default on the rounded square of the macOS icon grid, 16 to 1024 px
 
   python tools/brand/make_brand.py --serif /path/NotoSerifCJK-Regular.ttc#2 --bold /path/NotoSerifCJK-Bold.ttc#2
   python tools/brand/make_brand.py --check      # CI: the font covers the strings
@@ -44,6 +45,9 @@ SECOND_COLOUR = "#1FA392"       # malachite
 VIEWPORT = 100.0
 ICON = 1024
 ICON_REACH = 0.36               # farthest point of the mark from the icon centre, as a share of the icon width
+MAC_BODY = 824                  # macOS icon grid: an 824 px rounded square in the middle of the 1024 px canvas
+MAC_RADIUS = 185
+MAC_SIZES = (16, 32, 128, 256, 512)     # points; each at 1x and 2x
 # punctuation used by the strings besides ASCII: middle dot, ellipsis, dashes, CJK punctuation
 EXTRA = ("\u00b7\u2026\u2014\u2013\u201c\u201d\u2018\u2019\u00a0"
          "\uff0c\u3002\uff1a\uff1b\uff08\uff09\u3001\uff1f\uff01\u300a\u300b\u300c\u300d")
@@ -363,16 +367,44 @@ def write_icons(shapes):
     render(colour, PAPER, d / "AppIcon.png")
     render(colour, None, d / "AppIcon-Dark.png")
     render([("#FFFFFF", to_mpl(cut, s, o))], "#000000", d / "AppIcon-Tinted.png")
+    mac = write_mac_icons(d)
     image = {"idiom": "universal", "platform": "ios", "size": "1024x1024"}
     write_json(d / "Contents.json", {
         "images": [
             dict(image, filename="AppIcon.png"),
             dict(image, filename="AppIcon-Dark.png", appearances=[{"appearance": "luminosity", "value": "dark"}]),
             dict(image, filename="AppIcon-Tinted.png", appearances=[{"appearance": "luminosity", "value": "tinted"}]),
-        ],
+        ] + mac,
         "info": {"author": "xcode", "version": 1},
     })
-    print(f"{d.relative_to(ROOT)}: AppIcon.png, AppIcon-Dark.png, AppIcon-Tinted.png")
+    print(f"{d.relative_to(ROOT)}: AppIcon.png, AppIcon-Dark.png, AppIcon-Tinted.png, AppIcon-Mac-*.png")
+
+
+def write_mac_icons(d):
+    """The Mac icon: the default icon on the rounded square of the macOS grid, transparent around it, in every size
+    the asset catalog asks for. Returns the catalog entries."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    body = Image.open(d / "AppIcon.png").convert("RGBA").resize((MAC_BODY, MAC_BODY), Image.LANCZOS)
+    mask = Image.new("L", (MAC_BODY, MAC_BODY), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, MAC_BODY - 1, MAC_BODY - 1), radius=MAC_RADIUS, fill=255)
+    offset = (ICON - MAC_BODY) // 2
+    # a soft shadow below the square, as macOS icons have, so the paper-white square stands out on light windows
+    shade = Image.new("L", (ICON, ICON), 0)
+    shade.paste(mask.point(lambda v: v * 0.3), (offset, offset + 10))
+    icon = Image.new("RGBA", (ICON, ICON), (0, 0, 0, 0))
+    icon.putalpha(shade.filter(ImageFilter.GaussianBlur(14)))
+    icon.paste(body, (offset, offset), mask)
+    entries, written = [], set()
+    for points in MAC_SIZES:
+        for scale in (1, 2):
+            px = points * scale
+            name = f"AppIcon-Mac-{px}.png"
+            if px not in written:
+                (icon if px == ICON else icon.resize((px, px), Image.LANCZOS)).save(d / name, optimize=True)
+                written.add(px)
+            entries.append({"idiom": "mac", "scale": f"{scale}x", "size": f"{points}x{points}", "filename": name})
+    return entries
 
 
 def main():

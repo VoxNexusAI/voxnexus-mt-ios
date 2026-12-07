@@ -1,6 +1,8 @@
 import AVFoundation
 import SwiftUI
+#if os(iOS)
 import UIKit
+#endif
 import UniformTypeIdentifiers
 import VoxNexusMTCore
 
@@ -34,7 +36,9 @@ struct RootView: View {
             .navigationDestination(for: Route.self) { route in
                 destination(route)
             }
+            #if os(iOS)
             .background(SwipeBack().frame(width: 0, height: 0))
+            #endif
         }
         .environment(\.vox, colors)
         .tint(colors.primary)
@@ -169,18 +173,18 @@ struct RootView: View {
             EmptyView()
         case .permission:
             Button(L.s("open_settings")) {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                if let url = Platform.microphoneSettings { openURL(url) }
             }
         }
         Button(L.s("close"), role: .cancel) {}
     }
 
-    /// Opens the VoxHub SDK application page in Safari; if that fails the address is copied instead.
+    /// Opens the VoxHub SDK application page in the browser; if that fails the address is copied instead.
     private func applyForVoxHub() {
         guard let url = URL(string: "https://\(Links.voxhub)") else { return }
         openURL(url) { accepted in
             if !accepted {
-                UIPasteboard.general.string = url.absoluteString
+                Platform.copy(url.absoluteString)
                 show(L.s("voxhub_no_browser", Links.voxhub))
             }
         }
@@ -222,7 +226,7 @@ struct RootView: View {
     }
 
     private func copy() {
-        UIPasteboard.general.string = model.output
+        Platform.copy(model.output)
         show(L.s("copied"))
     }
 
@@ -236,6 +240,7 @@ struct RootView: View {
     }
 }
 
+#if os(iOS)
 /// Keeps the swipe from the left edge going back although the pages hide the navigation bar: placed in the root
 /// page, it becomes the delegate of the navigation controller's pop gesture.
 struct SwipeBack: UIViewControllerRepresentable {
@@ -254,3 +259,4 @@ struct SwipeBack: UIViewControllerRepresentable {
         }
     }
 }
+#endif

@@ -24,7 +24,9 @@ struct HomeScreen: View {
     var body: some View {
         GeometryReader { geo in
             let scrolling = geo.size.height < scrollingBelow
-            let heading = !inputFocused && geo.size.height >= headingFrom
+            // the iPhone's keyboard is up while the text has the focus
+            let keyboard = Platform.hasSoftKeyboard && inputFocused
+            let heading = !keyboard && geo.size.height >= headingFrom
             // one view tree in both layouts, so the text field keeps its focus when the layout changes
             ScrollView {
                 VStack(spacing: 0) {
@@ -51,7 +53,7 @@ struct HomeScreen: View {
                         ResultCard(model: model, onCopy: onCopy, onImport: onImport)
                     }
                     // the speak button gives its room to the text while the keyboard is open
-                    if !inputFocused {
+                    if !keyboard {
                         Spacer().frame(height: 12)
                         SpeakFooter(model: model, ready: ready, onHoldStart: onHoldStart, onHoldEnd: onHoldEnd)
                     }
@@ -64,7 +66,8 @@ struct HomeScreen: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(c.paper.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .hidesSystemBar()
+        #if os(iOS)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -72,6 +75,7 @@ struct HomeScreen: View {
                     .tint(c.primaryText)
             }
         }
+        #endif
     }
 }
 

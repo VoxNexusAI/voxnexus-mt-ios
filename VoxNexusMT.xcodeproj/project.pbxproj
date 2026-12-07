@@ -7,30 +7,59 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0092BCE43876398B3E26E24E /* SherpaRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BFA298D5356C376CA36E9B /* SherpaRecognizer.swift */; };
 		09E88DFFA547EBFD0E6BB5D8 /* VoxNexusMTApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38C6A53FE3DF2543C12894A7 /* VoxNexusMTApp.swift */; };
+		0E8D96DBE754C1A855295D2D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 40B1BA7E2CF738A2B6529D7D /* PrivacyInfo.xcprivacy */; };
+		11B04BA62DD460F017C3D70A /* VoxNexusMT.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D25E48577FA3D824904D6AED /* VoxNexusMT.xcframework */; };
+		1408C27914F3FFF3032DC730 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CE1EAAB2D31081F845A91CA8 /* Assets.xcassets */; };
 		1BF8C64C947045E8A01322EF /* ScreensUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1F61A87107F5BB02B8B5AB3 /* ScreensUITests.swift */; };
 		2CC442D39B7C795F3CA9E304 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E3A8B2525262B35E9F8D8723 /* Localizable.xcstrings */; };
 		34F53B6C08A04480150162FF /* VoxNexusMTCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1EFDBA763F7790FB252E57BA /* VoxNexusMTCore */; };
 		369B3AD11DAE8F6E96A86CEC /* VoxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BAFBEFFF1A80AEDE6EF4EC9 /* VoxComponents.swift */; };
+		3965D538F1D7302094E87031 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3216A585241748F20F2F8311 /* Platform.swift */; };
 		3A1C1A91B6084317F30DC10F /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 7EBE0323EFED800E98DD82FB /* InfoPlist.xcstrings */; };
 		424E7639C9112AE30318B9C2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CE1EAAB2D31081F845A91CA8 /* Assets.xcassets */; };
+		450418C7EED277C507F7F66C /* MicSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707459A3AF79D21435660F16 /* MicSource.swift */; };
+		4C06F27B02F4A1795F791637 /* DownloaderExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 549F204F105F00FA843999E5 /* DownloaderExtension.swift */; };
 		4C694D69C7A5E337DF409F06 /* VoxNexusMT.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D25E48577FA3D824904D6AED /* VoxNexusMT.xcframework */; };
+		555A4A489FCE0C70E0A5BEF3 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E3A8B2525262B35E9F8D8723 /* Localizable.xcstrings */; };
 		58769245297F615219D9D765 /* VoxNexusSherpaMnn.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD4716672CDD7F7FDBD12A75 /* VoxNexusSherpaMnn.xcframework */; };
 		5B9BD5C18067A522B7328FCC /* NativeBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5279CEF9571FD497F321564 /* NativeBackend.swift */; };
+		5BC91278D8F891BB97C55C12 /* VoxNexusMTCore in Frameworks */ = {isa = PBXBuildFile; productRef = 26E47B8037F705C0783DE1D2 /* VoxNexusMTCore */; };
 		6154B9A4F7D3689CCFD7E8FB /* song_serif.otf in Resources */ = {isa = PBXBuildFile; fileRef = 8D228E6D1C85AAC03C41FF3E /* song_serif.otf */; };
+		6717C413D40D9B047AE6CD2B /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E4F63A9A84399C54EE8AE1A7 /* InfoPlist.xcstrings */; };
 		69E4BDD1D204B2F05D3B6E9C /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1B7D1AD22DC0CDCDA09A3B /* HomeScreen.swift */; };
+		754FCDC327B710849BD4FD9A /* NativeBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5279CEF9571FD497F321564 /* NativeBackend.swift */; };
+		7B3FD015F6D6C3D9319B0998 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1B7D1AD22DC0CDCDA09A3B /* HomeScreen.swift */; };
 		7CEB7837C1A0EC32B69E4B0E /* OtherScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01FDA26225F31034E174353 /* OtherScreens.swift */; };
+		7D171553D1B8C9CAA427BB09 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE3BA0A8079DDC49D9BCF8F2 /* RootView.swift */; };
+		87245F4242DF896A7414C383 /* VoxNexusMTApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38C6A53FE3DF2543C12894A7 /* VoxNexusMTApp.swift */; };
 		8B53B68C2A5456EF5E7180BA /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE3BA0A8079DDC49D9BCF8F2 /* RootView.swift */; };
 		8C99554EEBF4804E63ACB393 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 40B1BA7E2CF738A2B6529D7D /* PrivacyInfo.xcprivacy */; };
+		910F1FF1325C1AF80C9CFD3D /* VoxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BAFBEFFF1A80AEDE6EF4EC9 /* VoxComponents.swift */; };
+		919D4949F4AC76AEBEC6AB9A /* OtherScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01FDA26225F31034E174353 /* OtherScreens.swift */; };
+		9A6BF3F1F23BECF0F28B663B /* AppleHostedModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 156F61599B07AE142704E9F6 /* AppleHostedModel.swift */; };
 		9C3C2E2519BC30D063370A4F /* VoxNexusMTDownloader.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 6E97BC3069433A27D8F1A344 /* VoxNexusMTDownloader.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9D9E51921D6E040BC3A9CA3F /* song_serif.otf in Resources */ = {isa = PBXBuildFile; fileRef = 8D228E6D1C85AAC03C41FF3E /* song_serif.otf */; };
+		A02B96A5445E57C040FB80F7 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3216A585241748F20F2F8311 /* Platform.swift */; };
 		A37E0B8F02729A9A93D31771 /* AppleHostedModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 156F61599B07AE142704E9F6 /* AppleHostedModel.swift */; };
 		B19F44E49E1C3E9AD7D9DCF9 /* SherpaRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BFA298D5356C376CA36E9B /* SherpaRecognizer.swift */; };
 		B5F391A8AEFF7F511D45EA6F /* VoxTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F24CF56DDFC2B9B4852DFA8 /* VoxTheme.swift */; };
+		C49FC78448FC0C9BA8D0BBE7 /* VoxNexusSherpaMnn.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD4716672CDD7F7FDBD12A75 /* VoxNexusSherpaMnn.xcframework */; };
+		CAE79D0BBC67ECDA668E8230 /* VoxTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F24CF56DDFC2B9B4852DFA8 /* VoxTheme.swift */; };
 		DE1D60CD4439A7A0BA8C1319 /* MicSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707459A3AF79D21435660F16 /* MicSource.swift */; };
 		E443B87EB8D36AE055AF464E /* DownloaderExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 549F204F105F00FA843999E5 /* DownloaderExtension.swift */; };
+		E709BB2C2C7444743050C50F /* VoxNexusMTDownloaderMac.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 56B82D0592C683583C390937 /* VoxNexusMTDownloaderMac.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		53695E9E98601223A8557984 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0420EA3B69BDB8D7BC016064 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5F1C7EEF9F3E4FF998D14B87;
+			remoteInfo = VoxNexusMTDownloaderMac;
+		};
 		99ACE741CB3362A11FC134FD /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 0420EA3B69BDB8D7BC016064 /* Project object */;
@@ -48,6 +77,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		01B9A5DFB194BABEAA293B26 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				E709BB2C2C7444743050C50F /* VoxNexusMTDownloaderMac.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3C1B4CA45DF18E16D8610656 /* Embed ExtensionKit Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -65,12 +105,16 @@
 		0BAFBEFFF1A80AEDE6EF4EC9 /* VoxComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxComponents.swift; sourceTree = "<group>"; };
 		1323C6CC26969A7C2ADB893F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		156F61599B07AE142704E9F6 /* AppleHostedModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleHostedModel.swift; sourceTree = "<group>"; };
+		248842CFF40AA2A3EC685271 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3216A585241748F20F2F8311 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 		38119342E1FDD1C9BE5B1292 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		38C6A53FE3DF2543C12894A7 /* VoxNexusMTApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxNexusMTApp.swift; sourceTree = "<group>"; };
 		40B1BA7E2CF738A2B6529D7D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		466217E409A46381198EFDB8 /* VoxNexusMTUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VoxNexusMTUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4CAE14473B3E7CD7938CBD45 /* VoxNexusMTMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VoxNexusMTMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		50BFA298D5356C376CA36E9B /* SherpaRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SherpaRecognizer.swift; sourceTree = "<group>"; };
 		549F204F105F00FA843999E5 /* DownloaderExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloaderExtension.swift; sourceTree = "<group>"; };
+		56B82D0592C683583C390937 /* VoxNexusMTDownloaderMac.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = VoxNexusMTDownloaderMac.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		60615A579C16A4E91CB8C5AC /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		6E97BC3069433A27D8F1A344 /* VoxNexusMTDownloader.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = VoxNexusMTDownloader.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6FC87BDB930E749AA9A4ECD4 /* VoxNexusMTDownloader.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VoxNexusMTDownloader.entitlements; sourceTree = "<group>"; };
@@ -86,6 +130,8 @@
 		CE1EAAB2D31081F845A91CA8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D25E48577FA3D824904D6AED /* VoxNexusMT.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = VoxNexusMT.xcframework; path = Engine/build/VoxNexusMT.xcframework; sourceTree = "<group>"; };
 		E3A8B2525262B35E9F8D8723 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		E4F63A9A84399C54EE8AE1A7 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		E5A8A86C9233DF8E2B1A0129 /* VoxNexusMTDownloader.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VoxNexusMTDownloader.entitlements; sourceTree = "<group>"; };
 		EE3BA0A8079DDC49D9BCF8F2 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		F7B219DBBD6AA0C72454BAC7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		FD4716672CDD7F7FDBD12A75 /* VoxNexusSherpaMnn.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = VoxNexusSherpaMnn.xcframework; path = Engine/build/VoxNexusSherpaMnn.xcframework; sourceTree = "<group>"; };
@@ -99,6 +145,16 @@
 				34F53B6C08A04480150162FF /* VoxNexusMTCore in Frameworks */,
 				4C694D69C7A5E337DF409F06 /* VoxNexusMT.xcframework in Frameworks */,
 				58769245297F615219D9D765 /* VoxNexusSherpaMnn.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB1F69AADBCAAA13C83497F8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5BC91278D8F891BB97C55C12 /* VoxNexusMTCore in Frameworks */,
+				11B04BA62DD460F017C3D70A /* VoxNexusMT.xcframework in Frameworks */,
+				C49FC78448FC0C9BA8D0BBE7 /* VoxNexusSherpaMnn.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -128,6 +184,7 @@
 				549F204F105F00FA843999E5 /* DownloaderExtension.swift */,
 				1323C6CC26969A7C2ADB893F /* Info.plist */,
 				6FC87BDB930E749AA9A4ECD4 /* VoxNexusMTDownloader.entitlements */,
+				CF3C36A90137B23D7BF55B51 /* macOS */,
 			);
 			path = Downloader;
 			sourceTree = "<group>";
@@ -179,6 +236,8 @@
 			children = (
 				AFDB7285640DB5BDD6E48C14 /* VoxNexusMT.app */,
 				6E97BC3069433A27D8F1A344 /* VoxNexusMTDownloader.appex */,
+				56B82D0592C683583C390937 /* VoxNexusMTDownloaderMac.appex */,
+				4CAE14473B3E7CD7938CBD45 /* VoxNexusMTMac.app */,
 				466217E409A46381198EFDB8 /* VoxNexusMTUITests.xctest */,
 			);
 			name = Products;
@@ -232,12 +291,29 @@
 			path = UITests;
 			sourceTree = "<group>";
 		};
+		CF3C36A90137B23D7BF55B51 /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				E5A8A86C9233DF8E2B1A0129 /* VoxNexusMTDownloader.entitlements */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
 		DF0C8E8C7D467988D6F2532E /* VoxNexusASREngine */ = {
 			isa = PBXGroup;
 			children = (
 				50BFA298D5356C376CA36E9B /* SherpaRecognizer.swift */,
 			);
 			path = VoxNexusASREngine;
+			sourceTree = "<group>";
+		};
+		EAAAB9B9294BA08144186A4F /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				248842CFF40AA2A3EC685271 /* Info.plist */,
+				E4F63A9A84399C54EE8AE1A7 /* InfoPlist.xcstrings */,
+			);
+			path = macOS;
 			sourceTree = "<group>";
 		};
 		F097FE94BC3A4287D65D9ED5 /* VoxNexusMTEngine */ = {
@@ -254,6 +330,7 @@
 				CE1EAAB2D31081F845A91CA8 /* Assets.xcassets */,
 				F7B219DBBD6AA0C72454BAC7 /* Info.plist */,
 				40B1BA7E2CF738A2B6529D7D /* PrivacyInfo.xcprivacy */,
+				EAAAB9B9294BA08144186A4F /* macOS */,
 				BA4E43ED385AD46A1BAD025A /* Resources */,
 				F80CE49923DED90BE8A5A68D /* Sources */,
 			);
@@ -265,6 +342,7 @@
 			children = (
 				156F61599B07AE142704E9F6 /* AppleHostedModel.swift */,
 				707459A3AF79D21435660F16 /* MicSource.swift */,
+				3216A585241748F20F2F8311 /* Platform.swift */,
 				EE3BA0A8079DDC49D9BCF8F2 /* RootView.swift */,
 				38C6A53FE3DF2543C12894A7 /* VoxNexusMTApp.swift */,
 				7DC2AB283A62AB7D32939F0C /* Components */,
@@ -299,6 +377,47 @@
 			);
 			productName = VoxNexusMT;
 			productReference = AFDB7285640DB5BDD6E48C14 /* VoxNexusMT.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5F1C7EEF9F3E4FF998D14B87 /* VoxNexusMTDownloaderMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9128C1924A416D62475BEB38 /* Build configuration list for PBXNativeTarget "VoxNexusMTDownloaderMac" */;
+			buildPhases = (
+				117203944AE5D503E87BF846 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VoxNexusMTDownloaderMac;
+			packageProductDependencies = (
+			);
+			productName = VoxNexusMTDownloaderMac;
+			productReference = 56B82D0592C683583C390937 /* VoxNexusMTDownloaderMac.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+		84AB91EE3712B10AAFA652AB /* VoxNexusMTMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 973ED41F36EEBD0118794414 /* Build configuration list for PBXNativeTarget "VoxNexusMTMac" */;
+			buildPhases = (
+				5F863C5B57F8F922B9FF4978 /* Sources */,
+				20C0787B669609B80938CA05 /* Resources */,
+				FB1F69AADBCAAA13C83497F8 /* Frameworks */,
+				01B9A5DFB194BABEAA293B26 /* Embed ExtensionKit Extensions */,
+				6D0248477041FE2A170A000F /* Copy license texts */,
+				95EE47AFD4F29CB812CA9F27 /* Bundle the model */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2503D4DF73B20CB896B295D5 /* PBXTargetDependency */,
+			);
+			name = VoxNexusMTMac;
+			packageProductDependencies = (
+				26E47B8037F705C0783DE1D2 /* VoxNexusMTCore */,
+			);
+			productName = VoxNexusMTMac;
+			productReference = 4CAE14473B3E7CD7938CBD45 /* VoxNexusMTMac.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A048B6132B864F9D1E0C0815 /* VoxNexusMTDownloader */ = {
@@ -348,6 +467,12 @@
 					351390E491FEE445AB0F9590 = {
 						ProvisioningStyle = Automatic;
 					};
+					5F1C7EEF9F3E4FF998D14B87 = {
+						ProvisioningStyle = Automatic;
+					};
+					84AB91EE3712B10AAFA652AB = {
+						ProvisioningStyle = Automatic;
+					};
 					A048B6132B864F9D1E0C0815 = {
 						ProvisioningStyle = Automatic;
 					};
@@ -377,12 +502,26 @@
 			targets = (
 				351390E491FEE445AB0F9590 /* VoxNexusMT */,
 				A048B6132B864F9D1E0C0815 /* VoxNexusMTDownloader */,
+				84AB91EE3712B10AAFA652AB /* VoxNexusMTMac */,
+				5F1C7EEF9F3E4FF998D14B87 /* VoxNexusMTDownloaderMac */,
 				DAD71BBBE1EDB6C29AAFDE3E /* VoxNexusMTUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		20C0787B669609B80938CA05 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1408C27914F3FFF3032DC730 /* Assets.xcassets in Resources */,
+				6717C413D40D9B047AE6CD2B /* InfoPlist.xcstrings in Resources */,
+				555A4A489FCE0C70E0A5BEF3 /* Localizable.xcstrings in Resources */,
+				0E8D96DBE754C1A855295D2D /* PrivacyInfo.xcprivacy in Resources */,
+				9D9E51921D6E040BC3A9CA3F /* song_serif.otf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		67EA58ED0CCBFEA19B88ABFA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -417,6 +556,44 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/scripts/copy-licenses.sh\"";
 		};
+		6D0248477041FE2A170A000F /* Copy license texts */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy license texts";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/scripts/copy-licenses.sh\"";
+		};
+		95EE47AFD4F29CB812CA9F27 /* Bundle the model */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle the model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/scripts/bundle-model.sh\"";
+		};
 		AD1C7D7C4E19F0F4EDDB0A3C /* Bundle the model */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -439,6 +616,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		117203944AE5D503E87BF846 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C06F27B02F4A1795F791637 /* DownloaderExtension.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		55BF8FA7D7424A4447C5D4A6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -448,6 +633,7 @@
 				DE1D60CD4439A7A0BA8C1319 /* MicSource.swift in Sources */,
 				5B9BD5C18067A522B7328FCC /* NativeBackend.swift in Sources */,
 				7CEB7837C1A0EC32B69E4B0E /* OtherScreens.swift in Sources */,
+				3965D538F1D7302094E87031 /* Platform.swift in Sources */,
 				8B53B68C2A5456EF5E7180BA /* RootView.swift in Sources */,
 				B19F44E49E1C3E9AD7D9DCF9 /* SherpaRecognizer.swift in Sources */,
 				369B3AD11DAE8F6E96A86CEC /* VoxComponents.swift in Sources */,
@@ -461,6 +647,24 @@
 			buildActionMask = 2147483647;
 			files = (
 				1BF8C64C947045E8A01322EF /* ScreensUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5F863C5B57F8F922B9FF4978 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A6BF3F1F23BECF0F28B663B /* AppleHostedModel.swift in Sources */,
+				7B3FD015F6D6C3D9319B0998 /* HomeScreen.swift in Sources */,
+				450418C7EED277C507F7F66C /* MicSource.swift in Sources */,
+				754FCDC327B710849BD4FD9A /* NativeBackend.swift in Sources */,
+				919D4949F4AC76AEBEC6AB9A /* OtherScreens.swift in Sources */,
+				A02B96A5445E57C040FB80F7 /* Platform.swift in Sources */,
+				7D171553D1B8C9CAA427BB09 /* RootView.swift in Sources */,
+				0092BCE43876398B3E26E24E /* SherpaRecognizer.swift in Sources */,
+				910F1FF1325C1AF80C9CFD3D /* VoxComponents.swift in Sources */,
+				87245F4242DF896A7414C383 /* VoxNexusMTApp.swift in Sources */,
+				CAE79D0BBC67ECDA668E8230 /* VoxTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -479,6 +683,11 @@
 			isa = PBXTargetDependency;
 			target = A048B6132B864F9D1E0C0815 /* VoxNexusMTDownloader */;
 			targetProxy = 99ACE741CB3362A11FC134FD /* PBXContainerItemProxy */;
+		};
+		2503D4DF73B20CB896B295D5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5F1C7EEF9F3E4FF998D14B87 /* VoxNexusMTDownloaderMac */;
+			targetProxy = 53695E9E98601223A8557984 /* PBXContainerItemProxy */;
 		};
 		FD9BAB652042EC3C863A9EDA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -575,18 +784,48 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
+		};
+		216746587DBC14B1323F74A7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/macOS/VoxNexusMT.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Engine/build\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/macOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VoxNexus MT";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "VoxNexus MT records only while you hold the speak button and recognizes the speech on your Mac. The audio is never stored or sent anywhere.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.voxnexus.mt;
+				PRODUCT_NAME = VoxNexusMT;
+				SDKROOT = macosx;
+			};
+			name = Release;
 		};
 		37080E403E86ECB2DF6358FA /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -688,11 +927,11 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -738,6 +977,59 @@
 			};
 			name = Release;
 		};
+		F11B8A0A8367AF3BCEA44461 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = Downloader/macOS/VoxNexusMTDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Downloader/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VoxNexus MT";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.voxnexus.mt.downloader;
+				PRODUCT_NAME = VoxNexusMTDownloader;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		F4A660AA4097F3B9D2812E1B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/macOS/VoxNexusMT.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Engine/build\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/macOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VoxNexus MT";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "VoxNexus MT records only while you hold the speak button and recognizes the speech on your Mac. The audio is never stored or sent anywhere.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.voxnexus.mt;
+				PRODUCT_NAME = VoxNexusMT;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
 		F7A2D783019578288C5EC0ED /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -759,6 +1051,29 @@
 			};
 			name = Debug;
 		};
+		F886A9198DB5F4354B1F3D47 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = Downloader/macOS/VoxNexusMTDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Downloader/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VoxNexus MT";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.voxnexus.mt.downloader;
+				PRODUCT_NAME = VoxNexusMTDownloader;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -776,6 +1091,24 @@
 			buildConfigurations = (
 				F7A2D783019578288C5EC0ED /* Debug */,
 				C10E47419C2EFD0F1CFFC61F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9128C1924A416D62475BEB38 /* Build configuration list for PBXNativeTarget "VoxNexusMTDownloaderMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F886A9198DB5F4354B1F3D47 /* Debug */,
+				F11B8A0A8367AF3BCEA44461 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		973ED41F36EEBD0118794414 /* Build configuration list for PBXNativeTarget "VoxNexusMTMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4A660AA4097F3B9D2812E1B /* Debug */,
+				216746587DBC14B1323F74A7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -809,6 +1142,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		1EFDBA763F7790FB252E57BA /* VoxNexusMTCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VoxNexusMTCore;
+		};
+		26E47B8037F705C0783DE1D2 /* VoxNexusMTCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = VoxNexusMTCore;
 		};

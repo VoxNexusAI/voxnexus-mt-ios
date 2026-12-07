@@ -6,9 +6,18 @@ enum L {
     /// The string in the UI language; strings that are not translated (the wordmark, the Gemma notice) only exist in
     /// English and are taken from there.
     static func s(_ key: String) -> String {
+        #if os(macOS)
+        // a Mac wording where the iPhone's would be wrong ("Mac" for "phone", Finder for the Files app): <key>_mac
+        if let mac = lookup(key + "_mac") { return mac }
+        #endif
+        return lookup(key) ?? key
+    }
+
+    private static func lookup(_ key: String) -> String? {
         let value = Bundle.main.localizedString(forKey: key, value: missing, table: nil)
         if value != missing { return value }
-        return english.localizedString(forKey: key, value: key, table: nil)
+        let en = english.localizedString(forKey: key, value: missing, table: nil)
+        return en != missing ? en : nil
     }
 
     private static let missing = "\u{0}"
@@ -314,7 +323,9 @@ struct VoxHoldButton: View {
         .onChange(of: pressed) { _, down in
             if down { onStart() } else { onEnd() }
         }
+        #if os(iOS)
         .sensoryFeedback(trigger: pressed) { _, down in down && supported ? .impact : nil }
+        #endif
         .disabled(!enabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

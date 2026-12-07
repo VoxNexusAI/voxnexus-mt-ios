@@ -1,11 +1,13 @@
-# XcodeGen spec of the app (`xcodegen generate` writes VoxNexusMT.xcodeproj). Before the first build:
-# scripts/build-engine.sh (Engine/build/VoxNexusMT.xcframework) and scripts/fetch-sherpa-mnn.sh
-# (Engine/build/VoxNexusSherpaMnn.xcframework, the speech recognition runtime).
+# XcodeGen spec of the iPhone app and the Mac app (`xcodegen generate` writes VoxNexusMT.xcodeproj). Before the first
+# build: scripts/build-engine.sh (Engine/build/VoxNexusMT.xcframework) and scripts/fetch-sherpa-mnn.sh
+# (Engine/build/VoxNexusSherpaMnn.xcframework, the speech recognition runtime); both hold the iPhone, simulator and
+# Mac libraries.
 name: VoxNexusMT
 options:
   bundleIdPrefix: ai.voxnexus
   deploymentTarget:
     iOS: "26.0"
+    macOS: "26.0"
   developmentLanguage: en
   createIntermediateGroups: true
 configFiles:
@@ -102,6 +104,87 @@ targets:
         SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
+  # The Mac app, for Macs with Apple silicon: the sources, bundle ID and asset packs of the iPhone app, so that both
+  # are one App Store product. App/macOS/ holds what differs: Info.plist (the font, no launch screen), the microphone
+  # text and the sandbox, which has no network access.
+  VoxNexusMTMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+      - path: Core/Sources/VoxNexusMTEngine
+      - path: Core/Sources/VoxNexusASREngine
+      - path: App/Resources
+        excludes:
+          - InfoPlist.xcstrings
+      - path: App/macOS/InfoPlist.xcstrings
+      - path: App/Assets.xcassets
+      - path: App/PrivacyInfo.xcprivacy
+      - path: App/macOS/Info.plist
+        buildPhase: none
+    dependencies:
+      - package: VoxNexusMT
+        product: VoxNexusMTCore
+      - framework: Engine/build/VoxNexusMT.xcframework
+        embed: false
+      - framework: Engine/build/VoxNexusSherpaMnn.xcframework
+        embed: false
+      - target: VoxNexusMTDownloaderMac
+        embed: true
+    entitlements:
+      path: App/macOS/VoxNexusMT.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.device.audio-input: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.application-groups:
+          - group.ai.voxnexus.mt
+    settings:
+      base:
+        PRODUCT_NAME: VoxNexusMT
+        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt
+        INFOPLIST_FILE: App/macOS/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: VoxNexus MT
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # localized in App/macOS/InfoPlist.xcstrings
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "VoxNexus MT records only while you hold the speak button and recognizes the speech on your Mac. The audio is never stored or sent anywhere."
+        ARCHS: arm64
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+    postBuildScripts:
+      - name: Copy license texts
+        script: '"$SRCROOT/scripts/copy-licenses.sh"'
+        basedOnDependencyAnalysis: false
+      - name: Bundle the model
+        script: '"$SRCROOT/scripts/bundle-model.sh"'
+        basedOnDependencyAnalysis: false
+  VoxNexusMTDownloaderMac:
+    type: extensionkit-extension
+    platform: macOS
+    sources:
+      - path: Downloader
+    entitlements:
+      path: Downloader/macOS/VoxNexusMTDownloader.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - group.ai.voxnexus.mt
+    settings:
+      base:
+        PRODUCT_NAME: VoxNexusMTDownloader
+        PRODUCT_BUNDLE_IDENTIFIER: ai.voxnexus.mt.downloader
+        INFOPLIST_FILE: Downloader/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: VoxNexus MT
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        ARCHS: arm64
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
   VoxNexusMTUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -129,5 +212,13 @@ schemes:
         - VoxNexusMTUITests
       # screenshots instead of screen recordings: less load on the CI runners, which share 3 cores with the app
       preferredScreenCaptureFormat: screenshots
+    archive:
+      config: Release
+  VoxNexusMTMac:
+    build:
+      targets:
+        VoxNexusMTMac: all
+    run:
+      config: Debug
     archive:
       config: Release

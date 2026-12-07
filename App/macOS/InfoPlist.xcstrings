@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone Usage Description",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoxNexus MT records only while you hold the speak button and recognizes the speech on your Mac. The audio is never stored or sent anywhere."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你按住说话按钮时，VoxNexus MT 才会录音，并在 Mac 上识别语音。声音不会被保存，也不会被发送到任何地方。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你按住說話按鈕時，VoxNexus MT 才會錄音，並在 Mac 上辨識語音。聲音不會被儲存，也不會被傳送到任何地方。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

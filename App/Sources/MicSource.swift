@@ -16,6 +16,7 @@ final class MicSource: AudioSource, @unchecked Sendable {
     private var tapped = false
 
     func open() throws {
+        #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.record, mode: .measurement)
@@ -23,6 +24,7 @@ final class MicSource: AudioSource, @unchecked Sendable {
         } catch {
             throw MicError("audio session: \(error.localizedDescription)")
         }
+        #endif
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0,
@@ -94,6 +96,8 @@ final class MicSource: AudioSource, @unchecked Sendable {
         guard !wasClosed else { return }
         if tapped { engine.inputNode.removeTap(onBus: 0) }
         engine.stop()
+        #if os(iOS)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
     }
 }

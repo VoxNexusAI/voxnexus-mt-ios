@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import Foundation
 import os
 import SwiftUI
@@ -6,13 +9,31 @@ import VoxNexusMTCore
 @main
 struct VoxNexusMTApp: App {
     @State private var model = AppSetup.makeModel()
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
+    #endif
 
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
+                #if os(macOS)
+                .frame(minWidth: 360, minHeight: 560)
+                #endif
         }
+        #if os(macOS)
+        // one window of about a phone's proportions, as the pages are laid out for; closing it quits the app
+        .defaultSize(width: 440, height: 860)
+        .windowResizability(.contentMinSize)
+        .commands { CommandGroup(replacing: .newItem) {} }
+        #endif
     }
 }
+
+#if os(macOS)
+final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+#endif
 
 enum AppInfo {
     static var version: String {

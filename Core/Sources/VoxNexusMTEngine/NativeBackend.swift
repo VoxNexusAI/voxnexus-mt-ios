@@ -5,14 +5,15 @@ import VoxNexusMTCore
 /// The voxnexus-mt C library (Engine/voxnexus-mt.cpp/tools/voxnexus-mt/voxnexus-mt.h) as an `EngineFactory`.
 public struct NativeEngine: EngineFactory {
     /// The CPU features the engine is compiled for: scripts/build-engine.sh builds it for armv8.2-a with dotprod
-    /// and fp16 (every iPhone that runs iOS 26); the host build of the tests uses the build machine's own.
+    /// and fp16 (every iPhone that runs iOS 26, every Mac with Apple silicon) for the apps, which compile this file
+    /// themselves; the host build of the package tests uses the build machine's own.
     public let cpuVariant: String
 
     public init() {
-        #if os(iOS)
-        cpuVariant = "arm64 dotprod+fp16"
-        #else
+        #if SWIFT_PACKAGE
         cpuVariant = "host"
+        #else
+        cpuVariant = "arm64 dotprod+fp16"
         #endif
     }
 

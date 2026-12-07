@@ -1004,6 +1004,28 @@
         }
       }
     },
+    "error_asr_zipped_mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unzip the model first: double-click the zip in the Finder, then pick the folder it makes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先解压模型：在「访达」中双击压缩包，再选择解压出的文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先解壓縮模型：在 Finder 中按兩下壓縮檔，再選擇解壓縮出的資料夾。"
+          }
+        }
+      }
+    },
     "error_damaged" : {
       "localizations" : {
         "en" : {
@@ -1411,6 +1433,28 @@
         }
       }
     },
+    "home_subtitle_mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your Mac. Nothing leaves it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "就在 Mac 上，数据不出设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "就在 Mac 上，資料不會離開裝置。"
+          }
+        }
+      }
+    },
     "home_title" : {
       "localizations" : {
         "en" : {
@@ -1655,6 +1699,28 @@
         }
       }
     },
+    "licenses_intro_mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software included in this app and the licenses it is used under. Click an entry to read the license."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本应用包含的软件及其许可。点按条目可查看许可全文。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本應用程式包含的軟體及其授權。按一下項目即可查看授權全文。"
+          }
+        }
+      }
+    },
     "listening" : {
       "localizations" : {
         "en" : {
@@ -1695,6 +1761,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如需用語音代替打字，請在「設定」中允許 VoxNexus MT 使用麥克風。"
+          }
+        }
+      }
+    },
+    "mic_body_mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To speak instead of typing, allow VoxNexus MT to use the microphone in System Settings > Privacy & Security > Microphone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需用语音代替打字，请在「系统设置」>「隐私与安全性」>「麦克风」中允许 VoxNexus MT 使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需用語音代替打字，請在「系統設定」>「隱私權與安全性」>「麥克風」中允許 VoxNexus MT 使用麥克風。"
           }
         }
       }
@@ -1761,6 +1849,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@語音輸入需要對應的開源 VoxNexus ASR 模型。從 %3$@ 下載 %2$@，在「檔案」App 中點一下將它解壓縮，再匯入解壓縮出的資料夾。"
+          }
+        }
+      }
+    },
+    "no_asr_body_mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech input in %1$@ needs its open VoxNexus ASR model. Download %2$@ from %3$@, double-click it in the Finder to unzip it, then import the folder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@语音输入需要对应的开源 VoxNexus ASR 模型。从 %3$@ 下载 %2$@，在「访达」中双击它解压，然后导入解压出的文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@語音輸入需要對應的開源 VoxNexus ASR 模型。從 %3$@ 下載 %2$@，在 Finder 中按兩下將它解壓縮，再匯入解壓縮出的資料夾。"
           }
         }
       }
@@ -1959,6 +2069,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有內容都留在這支手機上。本應用程式不連網，不收集任何資料。只有在你按住說話按鈕時才會使用麥克風，聲音在手機上辨識，不會儲存。你輸入的文字和譯文不會寫入儲存空間。設定和匯入的模型存放在應用程式的私有儲存空間中，不納入備份，移除應用程式時一併刪除。"
+          }
+        }
+      }
+    },
+    "privacy_summary_mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything stays on this Mac. The app never connects to the network and collects no data. It uses the microphone only while you hold the speak button: the audio is recognized on the Mac and never stored. Your texts and translations are not written to storage. Your settings and imported models are kept in the app’s own container and are not backed up."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有内容都留在这台 Mac 上。本应用不联网，不收集任何数据。只有在你按住说话按钮时才会使用麦克风，声音在 Mac 上识别，不会保存。你输入的文字和译文不会写入存储。设置和导入的模型存放在应用自己的容器中，不参与备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有內容都留在這台 Mac 上。本應用程式不連網，不收集任何資料。只有在你按住說話按鈕時才會使用麥克風，聲音在 Mac 上辨識，不會儲存。你輸入的文字和譯文不會寫入儲存空間。設定和匯入的模型存放在應用程式自己的容器中，不納入備份。"
           }
         }
       }

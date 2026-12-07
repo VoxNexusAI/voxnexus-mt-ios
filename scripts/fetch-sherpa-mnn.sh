@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Downloads the prebuilt VoxNexus-sherpa-mnn speech recognition runtime, pinned by version and SHA-256:
-#   scripts/fetch-sherpa-mnn.sh         the iOS XCFramework -> Engine/build/VoxNexusSherpaMnn.xcframework, with the C
-#                                       header as the module CSherpaMnn (in Headers/CSherpaMnn/, so that it does not
-#                                       collide with the engine's module map)
+#   scripts/fetch-sherpa-mnn.sh         the iOS XCFramework and the static libraries for Macs with Apple silicon ->
+#                                       Engine/build/VoxNexusSherpaMnn.xcframework (iPhone, simulator and Mac), with
+#                                       the C header as the module CSherpaMnn (in Headers/CSherpaMnn/, so that it does
+#                                       not collide with the engine's module map). Needs Xcode.
 #   scripts/fetch-sherpa-mnn.sh host    the shared libraries for Linux x86_64 -> Engine/build/sherpa-host, for the
 #                                       speech tests of the Swift package (SHERPA_MNN_DIR, see Core/Package.swift)
-# The static library links nothing but the C and C++ runtimes. Needs curl, tar and shasum or sha256sum.
+# The static libraries link nothing but the C and C++ runtimes. Needs curl, tar and shasum or sha256sum.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -42,15 +43,31 @@ if [ "${1:-}" = "host" ]; then
 fi
 
 xcf=$out/VoxNexusSherpaMnn.xcframework
-if [ "$(cat "$out/sherpa-mnn.version" 2>/dev/null)" = "$VERSION" ] && [ -d "$xcf" ]; then
+stamp="$VERSION ios macos-arm64"
+if [ "$(cat "$out/sherpa-mnn.version" 2>/dev/null)" = "$stamp" ] && [ -d "$xcf" ]; then
     echo "sherpa-mnn $VERSION in $xcf"
     exit 0
 fi
-pkg=$out/sherpa-mnn-ios
-fetch "VoxNexus-sherpa-mnn-$VERSION-ios-xcframework" 2a064807a13f457a8018233f232075d8edcf44646a2bca15e23d3e166199005b "$pkg"
+ios=$out/sherpa-mnn-ios
+mac=$out/sherpa-mnn-macos
+fetch "VoxNexus-sherpa-mnn-$VERSION-ios-xcframework" 2a064807a13f457a8018233f232075d8edcf44646a2bca15e23d3e166199005b "$ios"
+fetch "VoxNexus-sherpa-mnn-$VERSION-macos-arm64" 2c8821fda37d040344819e880385f38718e2c4d987e0733368841f4d0c19e4a3 "$mac"
+# the Mac package has one static library per component: merged into one, like the iOS slices (the C++ API is not used)
+macLibs=()
+for lib in "$mac"/lib/*.a; do
+    case "$lib" in *cxx-api*) ;; *) macLibs+=("$lib") ;; esac
+done
+libtool -static -no_warning_for_no_symbols -o "$mac/libVoxNexusSherpaMnn.a" "${macLibs[@]}"
+slices=()
+for slice in "$ios"/VoxNexusSherpaMnn.xcframework/*/; do
+    if [ -f "$slice/libVoxNexusSherpaMnn.a" ]; then
+        slices+=(-library "$slice/libVoxNexusSherpaMnn.a" -headers "$slice/Headers")
+    fi
+done
 rm -rf "$xcf"
-mv "$pkg/VoxNexusSherpaMnn.xcframework" "$xcf"
-rm -rf "$pkg"
+xcodebuild -create-xcframework "${slices[@]}" -library "$mac/libVoxNexusSherpaMnn.a" -headers "$mac/include" \
+    -output "$xcf" >/dev/null
+rm -rf "$ios" "$mac"
 for headers in "$xcf"/*/Headers; do
     # only the C API: the C++ headers of MNN and sherpa are not needed and would only crowd the include path
     rm -rf "$headers/MNN" "$headers/sherpa-mnn/c-api/cxx-api.h"
@@ -63,5 +80,5 @@ module CSherpaMnn {
 }
 MAP
 done
-echo "$VERSION" > "$out/sherpa-mnn.version"
-echo "sherpa-mnn: $xcf"
+echo "$stamp" > "$out/sherpa-mnn.version"
+echo "sherpa-mnn: $xcf ($(ls "$xcf" | grep -v Info.plist | tr '\n' ' '))"

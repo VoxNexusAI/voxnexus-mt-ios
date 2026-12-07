@@ -29,7 +29,7 @@ struct LanguagePickerScreen: View {
                     .voxStyle(.body)
                     .foregroundStyle(c.ink)
                     .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .submitLabel(.search)
                     .accessibilityIdentifier("vnmt.search")
             }
@@ -64,7 +64,7 @@ struct LanguagePickerScreen: View {
         .padding(.horizontal, VoxDimens.pageHorizontal)
         .padding(.vertical, VoxDimens.pageVertical)
         .background(c.paper.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .hidesSystemBar()
     }
 }
 
@@ -217,7 +217,7 @@ struct AboutScreen: View {
         .padding(.horizontal, VoxDimens.pageHorizontal)
         .padding(.vertical, VoxDimens.pageVertical)
         .background(c.paper.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .hidesSystemBar()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vnmt.aboutPage")
     }
@@ -450,7 +450,7 @@ struct LicensesScreen: View {
         .padding(.horizontal, VoxDimens.pageHorizontal)
         .padding(.vertical, VoxDimens.pageVertical)
         .background(c.paper.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .hidesSystemBar()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vnmt.licensesPage")
     }
