@@ -2,6 +2,7 @@ import BackgroundAssets
 import Darwin
 import Foundation
 import os
+import Security
 import System
 import VoxNexusMTCore
 
@@ -15,6 +16,26 @@ import VoxNexusMTCore
 struct AppleHostedModel: HostedModel {
     static let translation = AppleHostedModel(assetPackID: "model")
     static let speech = AppleHostedModel(assetPackID: "asr")
+
+    /// Whether the app may ask the system for its asset packs: Background Assets stops a process without a team ID
+    /// with a fatal error. On the Mac that is a build that is not signed or signed to run locally (CI, a contributor
+    /// without a team), which then uses imported or pushed models only; apps on an iPhone are always signed by a team.
+    static let usable: Bool = {
+        #if os(macOS)
+        var code: SecCode?
+        var staticCode: SecStaticCode?
+        var info: CFDictionary?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: UInt32(kSecCSSigningInformation)), &info)
+                == errSecSuccess,
+              let signing = info as? [String: Any]
+        else { return false }
+        return signing[kSecCodeInfoTeamIdentifier as String] is String
+        #else
+        return true
+        #endif
+    }()
 
     let assetPackID: String
 

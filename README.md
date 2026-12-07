@@ -218,7 +218,8 @@ of about a phone's proportions:
 - The app runs in the App Sandbox without the network entitlement, so macOS itself keeps it off the network. It may
   read only the files you pick, and use the microphone.
 - The asset pack manifests list macOS as well, so TestFlight and App Store builds for the Mac get the models like
-  the iPhone app once the packs are uploaded again.
+  the iPhone app once the packs are uploaded again. A Mac build that is not signed by a team (not signed, or signed
+  to run locally) does not ask for the packs, as Background Assets would stop it: import the models instead.
 - What differs is in `App/macOS/` (Info.plist, the microphone text, the entitlements), `App/Sources/Platform.swift`
   and the strings with a `_mac` key, which `L.s` prefers on the Mac.
 - Intel Macs are not supported: the engine and the speech runtime are built for arm64 only.

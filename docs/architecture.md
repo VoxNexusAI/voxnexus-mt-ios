@@ -84,6 +84,8 @@ and link the Mac slices of the two XCFrameworks (`scripts/build-engine.sh` build
   takes room. The audio session, the swipe back, the keyboard toolbar and the haptics are iPhone only (`#if os(iOS)`).
 - Strings whose iPhone wording is wrong on a Mac have a `<key>_mac` variant, which `L.s` prefers on the Mac.
 - One window (`defaultSize` 440 x 860, no New Window); closing it quits the app.
+- `AppleHostedModel.usable`: only a process signed by a team may use Background Assets (it stops any other with a
+  fatal error), so a Mac build that is not signed or signed to run locally gets no hosted model.
 - CI runs no UI tests on the Mac; `scripts/mac-smoke.sh` drives the debug hooks with the real models instead.
 
 ## Strings, fonts, icons

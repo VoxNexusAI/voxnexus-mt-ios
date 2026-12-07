@@ -80,9 +80,10 @@ enum AppSetup {
             dir: support.appendingPathComponent("models"),
             pushed: pushed,
             bundled: Bundle.main.url(forResource: "models", withExtension: nil),
-            hosted: AppleHostedModel.translation
+            hosted: AppleHostedModel.usable ? AppleHostedModel.translation : nil
         )
         let engine = EngineRepository(store: store, engine: NativeEngine(), log: log)
+        if !AppleHostedModel.usable { log("asset packs: not used, the app is not signed by a team") }
         #if DEBUG
         // debug builds also load the files of a speech model zip copied to Documents/asr/zh/ or en/ with Finder, or on
         // the simulator a folder of the Mac named by VNMT_SPEECH_MODELS (the UI test with the real speech model)
@@ -95,7 +96,7 @@ enum AppSetup {
             dir: support.appendingPathComponent("asr"),
             pushed: pushedSpeech,
             bundled: Bundle.main.url(forResource: "asr", withExtension: nil),
-            hosted: AppleHostedModel.speech
+            hosted: AppleHostedModel.usable ? AppleHostedModel.speech : nil
         )
         let speech = SpeechModels(store: speechStore, open: { try SherpaRecognizer.open($0) }, log: log)
         return TranslateModel(engine: engine, settings: FileSettings(url: support.appendingPathComponent("settings.json")),
