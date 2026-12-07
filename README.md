@@ -294,7 +294,7 @@ iOS downloads the models from Apple, like the app. The details are in
 - `tools/brand/make_brand.py` regenerates the title font subset, the logo and the app icon; run it after editing UI
   strings (`Localizable.xcstrings`).
 - CI (`.github/workflows/ci.yml`) runs the repository checks and the core tests on Linux, the engine build, the
-  app and the UI tests on a macOS runner, and in a second macOS job the Mac app with `scripts/mac-smoke.sh`. The engine submodule is a public repository, so no secret is needed to
+  app and the UI tests on a macOS runner, and then, on the same runner, the Mac app with `scripts/mac-smoke.sh`. The engine submodule is a public repository, so no secret is needed to
   check it out; the optional secret `HF_TOKEN` (an account that accepted the model licenses) adds the tests with the
   real models (the speech test needs read access to the two ASR repositories). Started by hand: `bench.yml` measures the engine with the real model on the macOS runner itself;
   `asset-pack.yml` uploads an asset pack (`model` or `asr`) and `testflight.yml` the app to App Store Connect (secrets

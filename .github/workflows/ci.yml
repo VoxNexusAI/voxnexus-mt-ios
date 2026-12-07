@@ -1,6 +1,6 @@
 name: CI
-# The iPhone and Mac jobs run on pushes to main and dev, on pull requests and by hand; the engine build (one
-# XCFramework for both) is cached by submodule commit and build script.
+# The macOS job (iPhone app on the simulator, then the Mac app) runs on pushes to main and dev, on pull requests and
+# by hand; the engine build (one XCFramework for both apps) is cached by submodule commit and build script.
 on:
   workflow_dispatch:
   pull_request:
@@ -47,9 +47,9 @@ jobs:
           SHERPA_MNN_DIR="$PWD/Engine/build/sherpa-host" swift build --package-path Core --build-tests
 
   ios:
-    name: Engine, app, UI tests (iOS simulator)
+    name: Engine, iPhone app and UI tests (simulator), Mac app
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       # optional: a Hugging Face read token of an account that accepted the model license; with it the UI tests
       # also translate with the real model (the download is cached)
@@ -163,6 +163,50 @@ jobs:
           test ! -e "$app/models"
           test ! -e "$app/asr"
           test -d "$app/Extensions/VoxNexusMTDownloader.appex"
+      # the Mac app on the same runner: a second macOS job is often not given one
+      - name: Mac app (Debug, not signed)
+        id: mac-build
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build -project VoxNexusMT.xcodeproj -scheme VoxNexusMTMac -configuration Debug \
+              -destination 'platform=macOS,arch=arm64' -derivedDataPath build/mac CODE_SIGNING_ALLOWED=NO \
+              > build/mac-build.log 2>&1 \
+              || { grep -E ": error: " build/mac-build.log | head -n 60; tail -n 40 build/mac-build.log; exit 1; }
+          grep -E ": warning: " build/mac-build.log | sort -u | head -n 40 || true
+      - name: Mac app, translation and speech with the real models (debug test hooks)
+        if: ${{ !cancelled() && env.HF_TOKEN != '' && steps.mac-build.outcome == 'success' }}
+        run: |
+          speech=()
+          if [ -f build/asr/zh/encoder.mnn ] && [ -f build/asr/zh.wav ]; then
+            speech=("$PWD/build/asr" "$PWD/build/asr/zh.wav")
+          fi
+          scripts/mac-smoke.sh build/mac/Build/Products/Debug/VoxNexusMT.app \
+              "$PWD/build/model/VoxNexus-MT-0.6B-Q4_0.gguf" ${speech[@]+"${speech[@]}"}
+      - name: Mac app, Release build (not signed)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xcodebuild build -project VoxNexusMT.xcodeproj -scheme VoxNexusMTMac -configuration Release \
+              -destination 'generic/platform=macOS' -derivedDataPath build/mac-release CODE_SIGNING_ALLOWED=NO | tail -n 30
+          app=build/mac-release/Build/Products/Release/VoxNexusMT.app
+          du -sh "$app"
+          lipo -archs "$app/Contents/MacOS/VoxNexusMT"
+          /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$app/Contents/Info.plist"
+          ls "$app/Contents/Resources/licenses"
+          test -f "$app/Contents/Resources/song_serif.otf"
+          test ! -e "$app/Contents/Resources/models"
+          test ! -e "$app/Contents/Resources/asr"
+          test -d "$app/Contents/Extensions/VoxNexusMTDownloader.appex"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mac
+          retention-days: 14
+          path: |
+            build/mac-smoke/
+            build/mac-build.log
       - name: Screenshots
         if: always()
         run: |
@@ -186,114 +230,3 @@ jobs:
             build/test.log
             build/app.log
 
-  macos:
-    name: Engine, Mac app, translation and speech (macOS)
-    # after the iPhone job, also when it failed: two macOS jobs at once often wait for a runner until they are
-    # cancelled; this one then also finds the engine in the cache
-    needs: ios
-    if: ${{ !cancelled() }}
-    runs-on: macos-26
-    timeout-minutes: 45
-    env:
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: true
-      - name: Versions
-        id: versions
-        run: |
-          xcodebuild -version
-          sw_vers
-          echo "engine=$(git -C Engine/voxnexus-mt.cpp rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: engine-cache
-        with:
-          path: Engine/build/VoxNexusMT.xcframework
-          key: engine-${{ steps.versions.outputs.engine }}-${{ hashFiles('Engine/CMakeLists.txt', 'scripts/build-engine.sh') }}
-      - name: Engine (iPhone, simulator and Mac)
-        if: steps.engine-cache.outputs.cache-hit != 'true'
-        run: scripts/build-engine.sh
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            Engine/build/VoxNexusSherpaMnn.xcframework
-            Engine/build/sherpa-mnn.version
-          key: sherpa-mnn-${{ hashFiles('scripts/fetch-sherpa-mnn.sh') }}
-      - name: Speech recognition runtime (prebuilt VoxNexus-sherpa-mnn, pinned by SHA-256)
-        run: scripts/fetch-sherpa-mnn.sh
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.HF_TOKEN != ''
-        id: model-cache
-        with:
-          path: build/model
-          key: model-VoxNexus-MT-0.6B-Q4_0-8e5bb02399d1
-      - name: Model (VoxNexus-MT-0.6B-Q4_0.gguf)
-        if: env.HF_TOKEN != '' && steps.model-cache.outputs.cache-hit != 'true'
-        run: |
-          python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
-          /tmp/hf/bin/hf download voxnexusai/VoxNexus-MT-0.6B-GGUF VoxNexus-MT-0.6B-Q4_0.gguf --local-dir build/model
-          echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.HF_TOKEN != ''
-        id: asr-cache
-        with:
-          path: build/asr
-          key: asr-VoxNexus-ASR-zh-28M-v1-en-24M-v1-mnn
-      - name: Speech models (optional; the token needs read access to the two ASR repositories)
-        if: env.HF_TOKEN != '' && steps.asr-cache.outputs.cache-hit != 'true'
-        run: |
-          python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
-          for spec in zh:VoxNexus-ASR-zh-28M-v1:1fb560b15c0a6ed0a56aba9162707f2a1317305212d53ec19239d0b78a711209 en:VoxNexus-ASR-en-24M-v1:5669503f4cb000749501a51a5e9d03d7c0156fcd18ec0667b1a0e0efa13171a7; do
-            lang=${spec%%:*}; repo=${spec#*:}; sha=${repo#*:}; repo=${repo%%:*}
-            if /tmp/hf/bin/hf download "voxnexusai/$repo" "VoxNexus-ASR-$lang-mnn.zip" --local-dir build/asr-zip; then
-              echo "$sha  build/asr-zip/VoxNexus-ASR-$lang-mnn.zip" | shasum -a 256 -c
-              mkdir -p "build/asr/$lang" && unzip -q -j -o "build/asr-zip/VoxNexus-ASR-$lang-mnn.zip" -d "build/asr/$lang"
-            else
-              echo "::notice::no access to the $lang speech model: the speech run is skipped"
-            fi
-          done
-          if [ -d build/asr/zh ]; then
-            curl -fsSL -o build/asr/zh.wav \
-                https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/resolve/main/test_wavs/0.wav
-          fi
-      - name: Mac app (Debug, not signed)
-        run: |
-          set -o pipefail
-          mkdir -p build
-          xcodebuild build -project VoxNexusMT.xcodeproj -scheme VoxNexusMTMac -configuration Debug \
-              -destination 'platform=macOS,arch=arm64' -derivedDataPath build/mac CODE_SIGNING_ALLOWED=NO \
-              > build/mac-build.log 2>&1 \
-              || { grep -E ": error: " build/mac-build.log | head -n 60; tail -n 40 build/mac-build.log; exit 1; }
-          grep -E ": warning: " build/mac-build.log | sort -u | head -n 40 || true
-      - name: Translation and speech with the real models (debug test hooks)
-        if: env.HF_TOKEN != ''
-        run: |
-          speech=()
-          if [ -f build/asr/zh/encoder.mnn ] && [ -f build/asr/zh.wav ]; then
-            speech=("$PWD/build/asr" "$PWD/build/asr/zh.wav")
-          fi
-          scripts/mac-smoke.sh build/mac/Build/Products/Debug/VoxNexusMT.app \
-              "$PWD/build/model/VoxNexus-MT-0.6B-Q4_0.gguf" ${speech[@]+"${speech[@]}"}
-      - name: Release build (not signed)
-        run: |
-          set -o pipefail
-          xcodebuild build -project VoxNexusMT.xcodeproj -scheme VoxNexusMTMac -configuration Release \
-              -destination 'generic/platform=macOS' -derivedDataPath build/mac-release CODE_SIGNING_ALLOWED=NO | tail -n 30
-          app=build/mac-release/Build/Products/Release/VoxNexusMT.app
-          du -sh "$app"
-          lipo -archs "$app/Contents/MacOS/VoxNexusMT"
-          /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$app/Contents/Info.plist"
-          ls "$app/Contents/Resources/licenses"
-          test -f "$app/Contents/Resources/song_serif.otf"
-          test ! -e "$app/Contents/Resources/models"
-          test ! -e "$app/Contents/Resources/asr"
-          test -d "$app/Contents/Extensions/VoxNexusMTDownloader.appex"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: mac
-          retention-days: 14
-          path: |
-            build/mac-smoke/
-            build/mac-build.log
