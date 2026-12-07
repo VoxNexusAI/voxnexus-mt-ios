@@ -215,6 +215,5 @@ public enum Links {
     public static func asrZip(_ language: String) -> String { "VoxNexus-ASR-\(language)-mnn.zip" }
 
     /// Where to apply for the VoxHub SDK, which covers speech in the other languages.
-    public static let voxhubEmail = "partner@voxnexus.ai"
-    public static let voxhubSubject = "VoxHub SDK"
+    public static let voxhub = "www.voxnexus.ai/app/voxedge"
 }

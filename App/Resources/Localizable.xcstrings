@@ -2975,24 +2975,24 @@
         }
       }
     },
-    "voxhub_no_mail" : {
+    "voxhub_no_browser" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No email app found. %1$@ has been copied."
+            "value" : "The link could not be opened. %1$@ has been copied."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有找到邮件应用，已复制邮箱地址 %1$@。"
+            "value" : "无法打开，已复制网址 %1$@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到郵件應用程式，已複製電子郵件地址 %1$@。"
+            "value" : "無法開啟，已複製網址 %1$@。"
           }
         }
       }

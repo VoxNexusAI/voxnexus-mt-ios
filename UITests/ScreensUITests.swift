@@ -207,7 +207,7 @@ final class ScreensUITests: XCTestCase {
         let alert = app.alerts["Speech input in Japanese"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         XCTAssertTrue(alert.buttons["Apply for the VoxHub SDK"].exists)
-        XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "partner@voxnexus.ai")).firstMatch.exists)
+        XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "www.voxnexus.ai/app/voxedge")).firstMatch.exists)
         screenshot(app, "speech-voxhub")
         alert.buttons["Close"].tap()
     }

@@ -11,8 +11,8 @@ version, also shown in the app under About > Privacy:
 ## No network, no data collection
 
 - The app contains no networking code and opens no network connections. The links in the app, to the models'
-  download pages and to license texts, open in Safari; the VoxHub SDK button opens Mail with a new message that you
-  can send or discard.
+  download pages and to license texts, open in Safari, and so does the VoxHub SDK button
+  (www.voxnexus.ai/app/voxedge, where you apply for the SDK).
 - TestFlight and App Store builds get the models as Apple-hosted asset packs (one for the translation model, one
   for the speech models): iOS downloads them from Apple's servers when it installs the app and keeps them up to
   date, as it does with the app itself (Apple's privacy policy applies to those downloads). The app only asks the

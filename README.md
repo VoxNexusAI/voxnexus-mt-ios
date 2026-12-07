@@ -16,7 +16,7 @@ VoxNexus MT Community License 1.0, and is also subject to the Gemma Terms of Use
 
 **Speech input** uses the open-source VoxNexus ASR models, one for Mandarin Chinese and one for English; TestFlight
 builds get them with the app, other builds import them, see [Speech input](#speech-input). For speech in other
-languages there is the VoxHub SDK (partner@voxnexus.ai).
+languages there is the VoxHub SDK (apply at www.voxnexus.ai/app/voxedge).
 
 <p>
   <img src="docs/screenshots/home-light.png" width="23%" alt="Home, light theme">
@@ -178,7 +178,8 @@ hold into sentences. A press shorter than half a second does nothing; a hold end
   offered for Chinese (Traditional). There is no language identification: the app recognizes the source language
   you picked.
 - Other languages: the button says that the open-source models cover Chinese and English. Speech input in other
-  languages is available with the VoxHub SDK; to apply, write to partner@voxnexus.ai (the dialog opens an email).
+  languages is available with the VoxHub SDK; the dialog opens its application page, www.voxnexus.ai/app/voxedge,
+  in Safari.
 - iOS asks for the microphone on the first hold. The audio is recognized on the phone and never stored.
 
 | repository | file | size |

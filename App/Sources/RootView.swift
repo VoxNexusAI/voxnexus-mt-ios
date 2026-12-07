@@ -135,7 +135,7 @@ struct RootView: View {
     private func dialogMessage(_ dialog: SpeechDialog) -> String {
         let name = Languages.localName(model.pair.source, ui: L.ui)
         switch dialog {
-        case .unsupported: return L.s("voxhub_body", name) + "\n\n" + Links.voxhubEmail
+        case .unsupported: return L.s("voxhub_body", name) + "\n\n" + Links.voxhub
         case .noModel:
             let language = SpeechLanguages.model(model.pair.source) ?? SpeechLanguages.zh
             return L.s("no_asr_body", name, Links.asrZip(language), Links.asrModels[language] ?? "") + problemNote
@@ -175,14 +175,13 @@ struct RootView: View {
         Button(L.s("close"), role: .cancel) {}
     }
 
-    /// Opens an email to VoxNexus about the VoxHub SDK; without a mail app the address is copied instead.
+    /// Opens the VoxHub SDK application page in Safari; if that fails the address is copied instead.
     private func applyForVoxHub() {
-        let subject = Links.voxhubSubject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        guard let url = URL(string: "mailto:\(Links.voxhubEmail)?subject=\(subject)") else { return }
+        guard let url = URL(string: "https://\(Links.voxhub)") else { return }
         openURL(url) { accepted in
             if !accepted {
-                UIPasteboard.general.string = Links.voxhubEmail
-                show(L.s("voxhub_no_mail", Links.voxhubEmail))
+                UIPasteboard.general.string = url.absoluteString
+                show(L.s("voxhub_no_browser", Links.voxhub))
             }
         }
     }

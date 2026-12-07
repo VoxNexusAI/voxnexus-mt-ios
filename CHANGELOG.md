@@ -8,7 +8,7 @@
   phone with the open-source VoxNexus ASR models and the prebuilt VoxNexus-sherpa-mnn XCFramework v0.1.1
   (`scripts/fetch-sherpa-mnn.sh`, pinned by SHA-256). There is no language identification.
 - For other source languages, Traditional Chinese included, the speak button explains that speech input in those
-  languages comes with the VoxHub SDK and opens an email to partner@voxnexus.ai.
+  languages comes with the VoxHub SDK and opens its application page (www.voxnexus.ai/app/voxedge) in Safari.
 - Speech models come in an Apple-hosted asset pack of their own, `asr` (`scripts/make-asr-asset-pack.sh`,
   `asset-pack.yml` with `pack: asr`), which iOS downloads with the app like the translation model's pack `model`;
   or they are imported as the folder the Files app unzips; debug builds also read `Documents/asr/`. Their LICENSE and
