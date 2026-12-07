@@ -1,7 +1,8 @@
 # Privacy
 
-VoxNexus MT for iOS translates on the phone. This statement covers the apps built from this repository. The short
-version, also shown in the app under About > Privacy:
+VoxNexus MT for iOS translates on the phone, and its Mac app on the Mac. This statement covers the apps built from
+this repository; for the Mac app read "Mac" for "phone" and "macOS" for "iOS". The short version, also shown in the
+app under About > Privacy:
 
 > Everything stays on this phone. The app never connects to the network and collects no data. It uses the
 > microphone only while you hold the speak button: the audio is recognized on the phone and never stored. Your texts
@@ -10,7 +11,8 @@ version, also shown in the app under About > Privacy:
 
 ## No network, no data collection
 
-- The app contains no networking code and opens no network connections. The links in the app, to the models'
+- The app contains no networking code and opens no network connections. The Mac app runs in the App Sandbox
+  without the network entitlement, so macOS does not let it open any. The links in the app, to the models'
   download pages and to license texts, open in Safari, and so does the VoxHub SDK button
   (www.voxnexus.ai/app/voxedge, where you apply for the SDK).
 - TestFlight and App Store builds get the models as Apple-hosted asset packs (one for the translation model, one
@@ -40,7 +42,8 @@ version, also shown in the app under About > Privacy:
 
 - Texts, audio, recognized speech and translations are never written to the app's files and never to the system
   log.
-- To delete everything: delete the app.
+- To delete everything: delete the app. On the Mac, deleting the app leaves its container: delete
+  `~/Library/Containers/ai.voxnexus.mt` as well.
 
 ## Microphone
 

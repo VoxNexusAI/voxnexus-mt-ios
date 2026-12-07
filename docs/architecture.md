@@ -72,6 +72,20 @@ The language pair and the theme are kept in `settings.json` in Application Suppo
 (`FileSettings`), not in UserDefaults, which would be backed up. Texts and translations are never written to storage
 or logged in release builds. See PRIVACY.md and `App/PrivacyInfo.xcprivacy`.
 
+## The Mac app
+
+The targets VoxNexusMTMac and VoxNexusMTDownloaderMac (macOS 26, arm64) compile the same sources as the iPhone app
+and link the Mac slices of the two XCFrameworks (`scripts/build-engine.sh` builds `macosx`,
+`scripts/fetch-sherpa-mnn.sh` merges the static libraries of the `macos-arm64` package). What differs:
+
+- `App/macOS/`: the Info.plist (the font through `ATSApplicationFontsPath`, the Background Assets keys), the
+  microphone text (`InfoPlist.xcstrings`) and the sandbox entitlements (no network).
+- `App/Sources/Platform.swift`: clipboard, the microphone settings URL, the hidden system bar, whether a soft keyboard
+  takes room. The audio session, the swipe back, the keyboard toolbar and the haptics are iPhone only (`#if os(iOS)`).
+- Strings whose iPhone wording is wrong on a Mac have a `<key>_mac` variant, which `L.s` prefers on the Mac.
+- One window (`defaultSize` 440 x 860, no New Window); closing it quits the app.
+- CI runs no UI tests on the Mac; `scripts/mac-smoke.sh` drives the debug hooks with the real models instead.
+
 ## Strings, fonts, icons
 
 - `App/Resources/Localizable.xcstrings` holds every UI string under the keys of the Android app's `strings.xml`

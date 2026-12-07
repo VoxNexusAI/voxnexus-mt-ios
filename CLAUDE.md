@@ -16,6 +16,8 @@ scripts/fetch-sherpa-mnn.sh host                # its Linux libraries, for the s
 SHERPA_MNN_DIR=$PWD/Engine/build/sherpa-host VNMT_ASR_MODELS=<dir with zh/ en/> VNMT_ASR_WAVS=<dir> swift test --package-path Core --filter AsrEngineTests
 xcodegen generate                               # after editing project.yml (VoxNexusMT.xcodeproj is generated)
 xcodebuild test -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild build -project VoxNexusMT.xcodeproj -scheme VoxNexusMTMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+scripts/mac-smoke.sh <VoxNexusMT.app> <model.gguf> [<asr dir> <zh.wav>]   # Mac app with the real models (debug hooks)
 flake8 tools/ scripts/
 python tools/brand/make_brand.py --check        # title font covers the UI strings
 scripts/make-asset-pack.sh <model.gguf>         # the translation model's asset pack, build/asset-pack/model.aar
@@ -44,6 +46,10 @@ Read [docs/architecture.md](docs/architecture.md) first. The things that are eas
   the device only in the background, so an installed app would wait for them. The app and `Downloader/` (the
   downloader extension) share the app group `group.ai.voxnexus.mt` (`project.yml`, `BAAppGroupID` in
   `App/Info.plist`).
+- Mac app (VoxNexusMTMac, VoxNexusMTDownloaderMac): the same sources, bundle IDs and asset packs; Mac-only files in
+  `App/macOS/`, per-platform code in `App/Sources/Platform.swift` or `#if os(iOS)`. Strings that say "phone", "Files
+  app" or "Settings" need a `<key>_mac` variant (`L.s` prefers it on the Mac). Both XCFrameworks must keep their
+  macOS arm64 slice; the Mac targets build arm64 only.
 - UI strings: `App/Resources/Localizable.xcstrings`, keys as in the Android app; look them up with `L.s`. After
   editing strings rerun `tools/brand/make_brand.py --serif ... --bold ...`. Never use the Song serif for user text,
   translations or language names.

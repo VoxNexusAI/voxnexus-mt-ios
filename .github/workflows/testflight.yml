@@ -1,12 +1,21 @@
 name: TestFlight
-# Archives the app (Release, without bundled models: TestFlight builds get them as the Apple-hosted asset pack, see
-# asset-pack.yml), signs it with Xcode's automatic signing through the App Store Connect API key and uploads it to
-# TestFlight. The build number is the run number of this workflow. By hand only.
+# Archives the iPhone app or the Mac app (input platform; Release, without bundled models: TestFlight builds get them
+# as the Apple-hosted asset packs, see asset-pack.yml), signs it with Xcode's automatic signing through the App Store
+# Connect API key and uploads it to TestFlight. The build number is the run number of this workflow, shared by both
+# platforms. The Mac app needs the macOS platform on the app record in App Store Connect. By hand only.
 #
 # Secrets: APPLE_TEAM_ID, and ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8: a team API key with the Admin role, which
 # automatic signing needs to create certificates and profiles.
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "iphone or mac"
+        type: choice
+        options:
+          - iphone
+          - mac
+        default: iphone
 permissions:
   contents: read
 concurrency:
@@ -14,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   upload:
-    name: Archive and upload to TestFlight
+    name: Archive and upload to TestFlight (${{ inputs.platform }})
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -31,7 +40,7 @@ jobs:
         with:
           path: Engine/build/VoxNexusMT.xcframework
           key: engine-${{ steps.versions.outputs.engine }}-${{ hashFiles('Engine/CMakeLists.txt', 'scripts/build-engine.sh') }}
-      - name: Engine (iOS device and simulator)
+      - name: Engine (iPhone, simulator and Mac)
         if: steps.engine-cache.outputs.cache-hit != 'true'
         run: scripts/build-engine.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -49,21 +58,27 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUILD_NUMBER: ${{ github.run_number }}
+          PLATFORM: ${{ inputs.platform }}
         run: |
           set -o pipefail
           key="$RUNNER_TEMP/AuthKey.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$key"
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID"
                 -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          xcodebuild archive -project VoxNexusMT.xcodeproj -scheme VoxNexusMT -configuration Release \
-              -destination 'generic/platform=iOS' -archivePath build/VoxNexusMT.xcarchive "${auth[@]}" \
+          if [ "$PLATFORM" = mac ]; then
+            scheme=VoxNexusMTMac destination='generic/platform=macOS' contents=Contents/ resources=Contents/Resources/
+          else
+            scheme=VoxNexusMT destination='generic/platform=iOS' contents= resources=
+          fi
+          xcodebuild archive -project VoxNexusMT.xcodeproj -scheme "$scheme" -configuration Release \
+              -destination "$destination" -archivePath build/VoxNexusMT.xcarchive "${auth[@]}" \
               DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > build-archive.log 2>&1 \
               || { grep -E "error:|warning: .*sign" build-archive.log; tail -n 40 build-archive.log; exit 1; }
           app=build/VoxNexusMT.xcarchive/Products/Applications/VoxNexusMT.app
-          test ! -e "$app/models"
-          test ! -e "$app/asr"
-          test -d "$app/Extensions/VoxNexusMTDownloader.appex"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Info.plist"
+          test ! -e "$app/${resources}models"
+          test ! -e "$app/${resources}asr"
+          test -d "$app/${contents}Extensions/VoxNexusMTDownloader.appex"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/${contents}Info.plist"
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

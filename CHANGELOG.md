@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A Mac app from the same sources, for Macs with Apple silicon and macOS 26 (scheme VoxNexusMTMac): the same
+  screens, translation and speech input, the bundle ID of the iPhone app, the App Sandbox without network access.
+  The engine and speech runtime XCFrameworks get a Mac slice; CI builds the Mac app and runs the test sentences and
+  a Chinese recording through it with the real models (`scripts/mac-smoke.sh`). The asset pack manifests list
+  macOS; the packs still have to be uploaded again for TestFlight builds of the Mac app.
 - Speech input in Chinese (Simplified) and English, as in the Android app: press and hold the speak button, speak,
   release, and the recognized text is translated. The text shows up while you speak; pauses split a long hold into
   sentences; a press under half a second does nothing and a hold ends after 60 seconds. Speech is recognized on the

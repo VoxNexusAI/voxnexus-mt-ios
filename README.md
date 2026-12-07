@@ -1,7 +1,7 @@
 # VoxNexus MT for iOS
 
-An offline translation app for [voxnexus-mt.cpp](https://github.com/VoxNexusAI/voxnexus-mt.cpp) on iPhone, the iOS
-counterpart of [VoxNexus MT for Android](https://github.com/VoxNexusAI/voxnexus-mt-android): type or paste text,
+An offline translation app for [voxnexus-mt.cpp](https://github.com/VoxNexusAI/voxnexus-mt.cpp) on iPhone and on
+Macs with Apple silicon, the iOS counterpart of [VoxNexus MT for Android](https://github.com/VoxNexusAI/voxnexus-mt-android): type or paste text,
 or hold the speak button and say it in Chinese or English; pick two of the model's 33 languages and script variants
 (it translates directly between any pair, 1,056 directions), and the translation streams in on the phone. The app
 itself never connects to the network; nothing you type or say leaves the device. Every result shows the engine's
@@ -25,7 +25,8 @@ languages there is the VoxHub SDK (apply at www.voxnexus.ai/app/voxedge).
   <img src="docs/screenshots/about.png" width="23%" alt="About page with the model loaded">
 </p>
 
-- SwiftUI, iPhone with iOS 26 or later (A13 and later).
+- SwiftUI, iPhone with iOS 26 or later (A13 and later); the same sources also make a Mac app for Macs with Apple
+  silicon and macOS 26, see [Mac app](#mac-app).
 - The engine is built from source (`scripts/build-engine.sh`) as a static library for the CPU, with the dotprod and
   fp16 instructions every iOS 26 iPhone has.
 - The model comes with the app as an Apple-hosted asset pack (TestFlight and App Store builds), is bundled in the
@@ -41,7 +42,9 @@ languages there is the VoxHub SDK (apply at www.voxnexus.ai/app/voxedge).
 
 Version 0.1.0 is a demo in development. It is built and tested in CI: the unit tests, the UI tests against a fake
 engine, and a translation with the real model through the app on the iOS simulator. Builds for internal testing are
-on TestFlight; speed and memory on an iPhone are still to be measured. The app is not on the App Store.
+on TestFlight; speed and memory on an iPhone are still to be measured. The app is not on the App Store. The Mac app
+is built in CI, where it translates the test sentences and a Chinese recording with the real models; it is not on
+TestFlight yet.
 
 ## Build
 
@@ -51,16 +54,18 @@ you change `project.yml`.
 ```sh
 git clone --recurse-submodules https://github.com/VoxNexusAI/voxnexus-mt-ios.git
 cd voxnexus-mt-ios
-scripts/build-engine.sh          # Engine/build/VoxNexusMT.xcframework (iPhone and Apple-silicon simulator)
+scripts/build-engine.sh          # Engine/build/VoxNexusMT.xcframework (iPhone, Apple-silicon simulator, Mac)
 scripts/fetch-sherpa-mnn.sh      # Engine/build/VoxNexusSherpaMnn.xcframework, the speech recognition runtime
 open VoxNexusMT.xcodeproj        # or: xcodebuild -scheme VoxNexusMT -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild -scheme VoxNexusMTMac -destination 'platform=macOS'   # the Mac app
 ```
 
 The engine (`Engine/voxnexus-mt.cpp`) is a git submodule; rebuild it with `scripts/build-engine.sh` after moving the
 submodule. `VoxNexusMT.xcodeproj` is generated from `project.yml` by `xcodegen generate`; edit the spec, not the
 project. To run on an iPhone, choose your team under Signing & Capabilities for the targets VoxNexusMT and
 VoxNexusMTDownloader. Their bundle identifiers are `ai.voxnexus.mt` and `ai.voxnexus.mt.downloader`, and they share
-the app group `group.ai.voxnexus.mt`; a fork needs identifiers of its own (`project.yml`, `App/Info.plist`).
+the app group `group.ai.voxnexus.mt`; a fork needs identifiers of its own (`project.yml`, `App/Info.plist`,
+`App/macOS/Info.plist`). The Mac app's targets, VoxNexusMTMac and VoxNexusMTDownloaderMac, use the same identifiers.
 
 ### Device requirements
 
@@ -200,6 +205,27 @@ The speech models are released under the VoxNexus ASR Community License 1.0 (the
 repository). The LICENSE and NOTICE of the zip stay with every copy of the model, also inside the app, where About >
 Open-source licenses shows them.
 
+## Mac app
+
+The scheme VoxNexusMTMac builds the app for Macs with Apple silicon and macOS 26 from the same sources, with the same
+bundle identifier (one App Store product with the iPhone app). It looks and works like the iPhone app, in a window
+of about a phone's proportions:
+
+- Hold the speak button with the mouse or trackpad; there is no on-screen keyboard to make room for.
+- The Mac asks for the microphone on the first hold; it can be allowed later in System Settings > Privacy & Security
+  > Microphone (the dialog opens it).
+- Speech model zips unzip with a double-click in the Finder; import the folder, as on the iPhone.
+- The app runs in the App Sandbox without the network entitlement, so macOS itself keeps it off the network. It may
+  read only the files you pick, and use the microphone.
+- The asset pack manifests list macOS as well, so TestFlight and App Store builds for the Mac get the models like
+  the iPhone app once the packs are uploaded again.
+- What differs is in `App/macOS/` (Info.plist, the microphone text, the entitlements), `App/Sources/Platform.swift`
+  and the strings with a `_mac` key, which `L.s` prefers on the Mac.
+- Intel Macs are not supported: the engine and the speech runtime are built for arm64 only.
+
+`scripts/mac-smoke.sh <VoxNexusMT.app> <model.gguf> [<speech models> <zh.wav>]` runs the test sentences and a
+recording through a Debug build that is not signed (as CI does) and checks the log.
+
 ## Privacy
 
 The app itself never connects to the network, uses the microphone only while you hold the speak button, collects no
@@ -212,7 +238,7 @@ iOS downloads the models from Apple, like the app. The details are in
 - The model translates one line at a time and reads at most 512 tokens per call. Longer lines are split into
   sentences, which loses some context between them.
 - Plain text only; formatting is not kept.
-- iPhone only; on iPad the app runs in its iPhone layout.
+- iPhone and Mac with Apple silicon; on iPad the app runs in its iPhone layout, on Intel Macs not at all.
 - The engine runs on the CPU; the GPU (Metal) is not used yet.
 - Speech input covers Chinese (Simplified) and English, without language identification; the text is translated
   after the release, not while you speak.
@@ -267,8 +293,8 @@ iOS downloads the models from Apple, like the app. The details are in
     `TEST_RUNNER_VNMT_SPEECH_WAV`.
 - `tools/brand/make_brand.py` regenerates the title font subset, the logo and the app icon; run it after editing UI
   strings (`Localizable.xcstrings`).
-- CI (`.github/workflows/ci.yml`) runs the repository checks and the core tests on Linux, and the engine build, the
-  app and the UI tests on a macOS runner. The engine submodule is a public repository, so no secret is needed to
+- CI (`.github/workflows/ci.yml`) runs the repository checks and the core tests on Linux, the engine build, the
+  app and the UI tests on a macOS runner, and in a second macOS job the Mac app with `scripts/mac-smoke.sh`. The engine submodule is a public repository, so no secret is needed to
   check it out; the optional secret `HF_TOKEN` (an account that accepted the model licenses) adds the tests with the
   real models (the speech test needs read access to the two ASR repositories). Started by hand: `bench.yml` measures the engine with the real model on the macOS runner itself;
   `asset-pack.yml` uploads an asset pack (`model` or `asr`) and `testflight.yml` the app to App Store Connect (secrets
