@@ -188,6 +188,10 @@ jobs:
 
   macos:
     name: Engine, Mac app, translation and speech (macOS)
+    # after the iPhone job, also when it failed: two macOS jobs at once often wait for a runner until they are
+    # cancelled; this one then also finds the engine in the cache
+    needs: ios
+    if: ${{ !cancelled() }}
     runs-on: macos-26
     timeout-minutes: 45
     env:
