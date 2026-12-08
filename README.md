@@ -38,13 +38,20 @@ languages there is the VoxHub SDK (apply at www.voxnexus.ai/app/voxedge).
   titles), light by default with a dark theme one tap away; English, Simplified Chinese and Traditional Chinese user
   interface, also selectable per app in Settings.
 
+## Install
+
+Join the public TestFlight beta: <https://testflight.apple.com/join/BsZcxJcn>. Open the link on an iPhone with iOS 26
+or later or on a Mac with Apple silicon and macOS 26 or later, with Apple's TestFlight app installed. The translation
+model and the speech models come with the app. The [releases](https://github.com/VoxNexusAI/voxnexus-mt-ios/releases)
+on GitHub hold the release notes and the sources only: an iPhone cannot install an app from there. To build the app
+yourself see [Build](#build); such a build imports the models, see [Model](#model).
+
 ## Status
 
-Version 0.1.0 is a demo in development. It is built and tested in CI: the unit tests, the UI tests against a fake
-engine, and a translation with the real model through the app on the iOS simulator. Builds for internal testing are
-on TestFlight; speed and memory on an iPhone are still to be measured. The app is not on the App Store. The Mac app
-is built in CI, where it translates the test sentences and a Chinese recording with the real models; it is not on
-TestFlight yet.
+Version 0.1.0 is the first release of a demo, for the iPhone and the Mac. It is built and tested in CI: the unit
+tests, the UI tests against a fake engine, and a translation with the real model through the app on the iOS
+simulator; the Mac app translates the test sentences and a Chinese recording with the real models. Speed and memory
+on an iPhone are still to be measured. The app is not on the App Store.
 
 ## Build
 
