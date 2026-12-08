@@ -242,7 +242,10 @@ final class MacQuick: NSObject {
             onOpenWindow: { [weak self] in self?.openMainWindow() },
             onClose: { [weak self] in self?.closePanel() }
         )
-        panel.contentView = NSHostingView(rootView: view)
+        let host = NSHostingView(rootView: view)
+        // the panel keeps its size; the view would make it taller by the hidden title bar
+        host.sizingOptions = []
+        panel.contentView = host
         panel.onResignKey = { [weak self] in
             guard let self, !self.panelState.pinned else { return }
             self.closePanel()
