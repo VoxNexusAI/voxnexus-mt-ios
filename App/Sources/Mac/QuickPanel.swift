@@ -25,6 +25,8 @@ final class QuickPanel: NSPanel {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             standardWindowButton(button)?.isHidden = true
         }
+        // the content rectangle leaves out the (hidden) title bar; the whole panel is to be `size`
+        setFrame(NSRect(origin: .zero, size: size), display: false)
     }
 
     override var canBecomeKey: Bool { true }
@@ -79,7 +81,7 @@ struct QuickTranslateView: View {
             .frame(maxHeight: .infinity)
             footer(c)
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(c.paper)
         // the panel has a hidden title bar: the header takes its place
         .ignoresSafeArea()
