@@ -3,7 +3,9 @@ name: TestFlight
 # as the Apple-hosted asset packs, see asset-pack.yml), signs it with Xcode's automatic signing through the App Store
 # Connect API key and uploads it to TestFlight. The build number is the run number of this workflow, shared by both
 # platforms. The Mac app needs the macOS platform on the app record in App Store Connect; its archive is signed to run
-# locally, as the team needs no Mac registered then. By hand only.
+# locally, as the team needs no Mac registered then, with each bundle's App ID added to its signature, so the export
+# gives the app and its extension their own App Store profiles (TestFlight rejects the app otherwise). The Mac export
+# is checked before it is uploaded. With upload off the run only archives (and checks the Mac export). By hand only.
 #
 # Secrets: APPLE_TEAM_ID, and ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8: a team API key with the Admin role, which
 # automatic signing needs to create certificates and profiles.
@@ -17,6 +19,10 @@ on:
           - iphone
           - mac
         default: iphone
+      upload:
+        description: "Upload to TestFlight (off: archive and check only)"
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -60,6 +66,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUILD_NUMBER: ${{ github.run_number }}
           PLATFORM: ${{ inputs.platform }}
+          UPLOAD: ${{ inputs.upload }}
         run: |
           set -o pipefail
           key="$RUNNER_TEMP/AuthKey.p8"
@@ -86,14 +93,25 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/${contents}Info.plist"
           if [ "$PLATFORM" = mac ]; then
             codesign -d --entitlements - "$app" 2>/dev/null | grep -q application-groups
+            # each bundle gets its App ID in its signature, as signing with a development profile would do: the export
+            # then gives each its own App Store profile (the extension's app group needs one on the Mac)
+            for bundle in "$app/Contents/Extensions/VoxNexusMTDownloader.appex" "$app"; do
+              id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$bundle/Contents/Info.plist")
+              codesign -d --entitlements - --xml "$bundle" > build/sign.plist 2>/dev/null
+              /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $APPLE_TEAM_ID.$id" \
+                  -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" build/sign.plist
+              codesign --force --sign - --timestamp=none --preserve-metadata=flags --entitlements build/sign.plist \
+                  "$bundle"
+            done
           fi
-          cat > build/ExportOptions.plist <<EOF
+          options() {
+            cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
               <key>method</key><string>app-store-connect</string>
-              <key>destination</key><string>upload</string>
+              <key>destination</key><string>$1</string>
               <key>teamID</key><string>$APPLE_TEAM_ID</string>
               <key>signingStyle</key><string>automatic</string>
               <key>uploadSymbols</key><true/>
@@ -101,8 +119,35 @@ jobs:
           </dict>
           </plist>
           EOF
-          xcodebuild -exportArchive -archivePath build/VoxNexusMT.xcarchive -exportOptionsPlist build/ExportOptions.plist \
-              -exportPath build/export "${auth[@]}" 2>&1 | tail -n 40
+          }
+          if [ "$PLATFORM" = mac ]; then
+            # the package as it would be uploaded: every bundle has its own App Store profile and the profile's App ID
+            # in its signature
+            options export
+            xcodebuild -exportArchive -archivePath build/VoxNexusMT.xcarchive -exportOptionsPlist build/ExportOptions.plist \
+                -exportPath build/check "${auth[@]}" 2>&1 | tail -n 20
+            pkgutil --expand-full build/check/*.pkg build/check/pkg
+            bundles=0
+            while IFS= read -r bundle; do
+              name=${bundle##*/}
+              profile="$bundle/Contents/embedded.provisionprofile"
+              test -f "$profile" || { echo "::error::$name has no provisioning profile"; exit 1; }
+              security cms -D -i "$profile" > build/check/profile.plist
+              codesign -d --entitlements - --xml "$bundle" > build/check/sign.plist 2>/dev/null
+              want=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.application-identifier" \
+                  build/check/profile.plist)
+              have=$(/usr/libexec/PlistBuddy -c "Print :com.apple.application-identifier" build/check/sign.plist)
+              test "$want" = "$have" || { echo "::error::$name: App ID $have, profile for $want"; exit 1; }
+              echo "$name: $(/usr/libexec/PlistBuddy -c "Print :Name" build/check/profile.plist)"
+              bundles=$((bundles + 1))
+            done < <(find build/check/pkg -type d \( -name "*.app" -o -name "*.appex" \))
+            test "$bundles" -eq 2
+          fi
+          if [ "$UPLOAD" = true ]; then
+            options upload
+            xcodebuild -exportArchive -archivePath build/VoxNexusMT.xcarchive -exportOptionsPlist build/ExportOptions.plist \
+                -exportPath build/export "${auth[@]}" 2>&1 | tail -n 40
+          fi
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
