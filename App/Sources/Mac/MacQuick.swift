@@ -330,9 +330,10 @@ final class MacQuick: NSObject {
     #endif
 }
 
-/// The result of the engine call that a service request waits for.
+/// The result of the engine call that a service request waits for (the module name tells it from the system
+/// Translation framework's type).
 private final class ResultBox: @unchecked Sendable {
-    var value: Translation?
+    var value: VoxNexusMTCore.Translation?
 }
 
 /// Notices when another app copies something (the change count only, nothing is read), so that the shortcut can take
