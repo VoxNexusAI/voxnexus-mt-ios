@@ -123,6 +123,9 @@ struct AboutScreen: View {
     let onBack: () -> Void
     var onImportSpeech: () -> Void = {}
     @Environment(\.vox) private var c
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -151,6 +154,11 @@ struct AboutScreen: View {
                         ActionRow(text: L.s("about_import"), id: "vnmt.aboutImport", action: onImport)
                         VoxDivider().padding(.horizontal, VoxDimens.cardPadding)
                         ActionRow(text: L.s("licenses"), id: "vnmt.licenses", action: onLicenses)
+                        #if os(macOS)
+                        // the Services menu and the quick translate shortcut are set up in the Settings window
+                        VoxDivider().padding(.horizontal, VoxDimens.cardPadding)
+                        ActionRow(text: L.s("about_other_apps"), id: "vnmt.otherApps") { openSettings() }
+                        #endif
                     }
 
                     Spacer().frame(height: VoxDimens.gap)

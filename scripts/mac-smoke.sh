@@ -2,7 +2,9 @@
 # Runs the Mac app's debug test hooks with the real models and checks what it logs (CI, or on a Mac):
 #   scripts/mac-smoke.sh <VoxNexusMT.app> <model.gguf> [<speech models dir with zh/ and en/> <zh.wav>]
 # 1. the cases of tools/cases.tsv through the UI path (-vnmtCases): every case translated, no error;
-# 2. with the speech models, the WAV file recognized as a hold in Chinese would be and translated (-vnmtSpeech).
+# 2. with the speech models, the WAV file recognized as a hold in Chinese would be and translated (-vnmtSpeech);
+# 3. the Services menu's two entries with an English sentence (VNMT_QUICK_TEXT): "Translate and Replace" returns a
+#    Chinese translation, "Translate" shows it in the quick translate panel.
 # The app must be a Debug build without the sandbox (built with CODE_SIGNING_ALLOWED=NO): it reads the files named in
 # its environment and the cases from ~/Documents. The log and a screenshot per run go to build/mac-smoke/.
 set -euo pipefail
@@ -70,5 +72,17 @@ else
     echo "speech: skipped (no speech models)"
 fi
 
-grep -E "VNMT_RESULT|VNMT_SPEECH|VNMT_DONE|speech model|engine" "$out/app.log" | cut -c1-400 || true
+run quick 300 env VNMT_MODEL="$model" VNMT_QUICK_TEXT="Good morning, everyone." VNMT_QUICK_PAIR=en:zh-Hans "$exe" \
+    || status=1
+# a translation in Chinese characters, from both entries, and the panel on screen
+if ! grep 'VNMT_SERVICE' "$out/app.log" | grep '"action":"replace"' | grep -q -E '"text":"[^"G]'; then
+    echo "quick: Translate and Replace returned no translation"
+    status=1
+fi
+if ! grep 'VNMT_SERVICE' "$out/app.log" | grep '"action":"panel"' | grep '"panel":true' | grep -q -E '"text":"[^"G]'; then
+    echo "quick: the panel shows no translation"
+    status=1
+fi
+
+grep -E "VNMT_RESULT|VNMT_SPEECH|VNMT_SERVICE|VNMT_DONE|speech model|engine|service" "$out/app.log" | cut -c1-400 || true
 exit $status

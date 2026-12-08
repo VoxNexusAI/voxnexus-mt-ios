@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Mac: translate text in other apps. Services > Translate with VoxNexus MT shows the translation of the selected
+  text in a small floating panel; Translate and Replace with VoxNexus MT puts it in place of the selection. The app
+  has a menu bar item and stays there when its window is closed; Option-Command-T opens the panel and translates
+  text copied in the last 30 seconds. A Settings window turns the menu bar item off and changes the shortcut. No
+  permission is needed; the shortcut reads the clipboard, which macOS may ask about once.
 - A Mac app from the same sources, for Macs with Apple silicon and macOS 26 (scheme VoxNexusMTMac): the same
   screens, translation and speech input, the bundle ID of the iPhone app, the App Sandbox without network access.
   The engine and speech runtime XCFrameworks get a Mac slice; CI builds the Mac app and runs the test sentences and

@@ -8,32 +8,46 @@ import VoxNexusMTCore
 
 @main
 struct VoxNexusMTApp: App {
-    @State private var model = AppSetup.makeModel()
+    @State private var model = AppSetup.model
     #if os(macOS)
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
     #endif
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: AppSetup.mainWindowID) {
             RootView(model: model)
                 #if os(macOS)
                 .frame(minWidth: 360, minHeight: 560)
+                .background(MacWindowBridge())
                 #endif
         }
         #if os(macOS)
-        // one window of about a phone's proportions, as the pages are laid out for; closing it quits the app. The
-        // title bar is see-through: the page shows under it, next to the window buttons.
+        // one window of about a phone's proportions, as the pages are laid out for; closing it quits the app unless
+        // the app stays in the menu bar (MacPrefs). The title bar is see-through: the page shows under it, next to the
+        // window buttons.
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 440, height: 860)
         .windowResizability(.contentMinSize)
         .commands { CommandGroup(replacing: .newItem) {} }
+        #endif
+        #if os(macOS)
+        Settings {
+            MacSettingsView(prefs: .shared)
+        }
         #endif
     }
 }
 
 #if os(macOS)
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    /// The Services menu, the menu bar item and the shortcut are set up before the first service request comes in.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        MacQuick.shared.start()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !MacPrefs.shared.menuBar
+    }
 }
 #endif
 
@@ -45,6 +59,11 @@ enum AppInfo {
 
 enum AppSetup {
     private static let logger = Logger(subsystem: "ai.voxnexus.mt", category: "VNMT")
+
+    /// The app's one model: the window and, on the Mac, the Services menu and the quick translate panel share it.
+    @MainActor static let model = makeModel()
+
+    static let mainWindowID = "main"
 
     /// The system log holds the model load, timings and error codes, never the user's texts (PRIVACY.md); only the
     /// debug-only test cases log their texts.

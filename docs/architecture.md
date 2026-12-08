@@ -84,10 +84,22 @@ and link the Mac slices of the two XCFrameworks (`scripts/build-engine.sh` build
   takes room. The audio session, the swipe back, the keyboard toolbar and the haptics are iPhone only (`#if os(iOS)`).
 - Strings whose iPhone wording is wrong on a Mac have a `<key>_mac` variant, which `L.s` prefers on the Mac.
 - One window (`defaultSize` 440 x 860, no New Window, hidden title bar with the window buttons kept); closing it
-  quits the app.
+  quits the app unless it stays in the menu bar.
+- Translating in other apps (`App/Sources/Mac/`): `MacQuick` is the service provider of the two Services menu
+  entries declared in `App/macOS/Info.plist` (titles in `ServicesMenu.xcstrings`), owns the menu bar item, the
+  Carbon hot key (`HotKey`, no permission needed in the sandbox) and the quick translate panel (`QuickPanel`, a
+  non-activating floating NSPanel with `QuickTranslateView`). All of them use `AppSetup.model`, the one
+  TranslateModel of the app, through `TranslateModel.translateText`, which stops a running translation and waits for
+  the model. Translate and Replace must answer synchronously: it calls the `Translator` from a detached task and
+  waits on a semaphore (the engine queue never needs the main thread), and falls back to the panel while the model
+  is not ready or busy. The shortcut takes text copied in the last 30 seconds (`ClipboardWatch` polls the change
+  count only). `MacPrefs` keeps the menu bar setting and the shortcut in UserDefaults; `MacSettingsView` is the
+  Settings scene. `MacWindowBridge` hands the main window and the SwiftUI open-window and open-settings actions to
+  `MacQuick`, which starts in `applicationDidFinishLaunching` so that a service request at launch finds it.
 - `AppleHostedModel.usable`: only a process signed by a team may use Background Assets (it stops any other with a
   fatal error), so a Mac build that is not signed or signed to run locally gets no hosted model.
-- CI runs no UI tests on the Mac; `scripts/mac-smoke.sh` drives the debug hooks with the real models instead.
+- CI runs no UI tests on the Mac; `scripts/mac-smoke.sh` drives the debug hooks with the real models instead,
+  including both Services menu entries (`VNMT_QUICK_TEXT`).
 
 ## Strings, fonts, icons
 

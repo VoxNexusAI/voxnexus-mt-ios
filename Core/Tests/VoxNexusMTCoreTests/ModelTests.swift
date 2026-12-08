@@ -98,6 +98,41 @@ final class ModelTests: XCTestCase {
         XCTAssertNil(m.result)
     }
 
+    func testTranslatesTextFromAnotherAppOnceTheModelIsReady() async throws {
+        let m = model(pushed: try file("model.gguf", "GGUF...."))
+        m.engine.start()
+        let r = await m.translateText("hello")
+        XCTAssertEqual("HELLO", r?.text)
+        XCTAssertEqual("hello", m.input)
+        XCTAssertEqual("HELLO", m.output)
+        XCTAssertEqual("en", m.outputLanguage)
+        XCTAssertFalse(m.running)
+        let blank = await m.translateText("  \n")
+        XCTAssertNil(blank)
+        XCTAssertEqual("", m.output)
+    }
+
+    func testTextFromAnotherAppStopsTheRunningTranslation() async throws {
+        let m = model(pushed: try file("model.gguf", "GGUF...."))
+        m.engine.start()
+        await m.engine.idle()
+        m.setInput(String(repeating: "long text. ", count: 200))
+        m.translateOrStop()
+        let r = await m.translateText("short")
+        XCTAssertEqual("SHORT", r?.text)
+        XCTAssertEqual("SHORT", m.output)
+        XCTAssertFalse(m.running)
+    }
+
+    func testTextFromAnotherAppWaitsInTheInputWithoutAModel() async {
+        let m = model()
+        m.engine.start()
+        let r = await m.translateText("hello")
+        XCTAssertNil(r)
+        XCTAssertEqual("hello", m.input)
+        XCTAssertEqual("", m.output)
+    }
+
     func testWithoutAModelTheUserHasToImportOne() async {
         let m = model()
         m.engine.start()

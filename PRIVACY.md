@@ -33,6 +33,7 @@ app under About > Privacy:
 | --- | --- | --- |
 | The text you type and its translation | Memory of the app | Until you clear it or the app is closed |
 | Last language pair and the theme | A settings file in the app's private storage, excluded from backups | Until you change them or delete the app |
+| Mac only: the menu bar item on or off, the quick translate shortcut | The app's preferences in its container | Until you change them or delete the container |
 | The model (imported) | The app's private storage, excluded from backups, plus the original file name and size | Until you import another model or delete the app |
 | The model (bundled) | Inside the app | As long as the app is installed |
 | The model (asset pack) | Storage that iOS manages for the app | As long as the app is installed |
@@ -59,6 +60,11 @@ app under About > Privacy:
 
 - The app reads the clipboard only when you tap Paste (the system paste button), and writes to it only when you tap
   Copy.
+- On the Mac, text from other apps reaches the app only when you ask for it: the text you select and send with the
+  Services menu ("Translate with VoxNexus MT", "Translate and Replace with VoxNexus MT"), or the clipboard when you
+  press the quick translate shortcut, and then only text copied in the last 30 seconds (the app notices that the
+  clipboard changed without reading it). Such text is handled like typed text: translated in memory, never stored
+  or logged. Translate and Replace gives the translation back to the app the text came from.
 - Import model opens the system file picker; the app reads only the file you pick, checks that it is a GGUF model
   and copies it into its private storage. Import speech model does the same with the folder of an unzipped
   VoxNexus ASR model and keeps only its model, LICENSE and NOTICE files.

@@ -39,6 +39,8 @@ public final class TranslateModel {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private var job: Task<Void, Never>?
+    /// Counts the texts from outside the app, so that a newer one wins over one still waiting for the model.
+    @ObservationIgnored private var outsideTexts = 0
 
     public static let maxInputChars = 5000
 
@@ -257,6 +259,35 @@ public final class TranslateModel {
             running = false
             return nil
         }
+    }
+
+    /// Translates text from another app (the Mac app's Services menu and quick translate panel) like typed text: it
+    /// replaces the input and is translated into the current pair once a running translation has stopped and the model
+    /// is ready. Nil, with the text left in the input, when a hold is running, the model cannot load, the text is
+    /// blank or a newer text came in meanwhile.
+    @discardableResult
+    public func translateText(_ text: String) async -> Translation? {
+        if speech != .idle { return nil }
+        outsideTexts += 1
+        let call = outsideTexts
+        if running {
+            translator?.cancel()
+            await job?.value
+        }
+        guard call == outsideTexts, speech == .idle, !running else { return nil }
+        setInput(text)
+        output = ""
+        result = nil
+        error = nil
+        outputLanguage = nil
+        guard await modelSettled(), call == outsideTexts, speech == .idle, !running, !input.trimmed.isEmpty else {
+            return nil
+        }
+        let input = self.input
+        let pair = self.pair
+        let task = Task { await self.run(input, pair, cancelAfterMs: nil) }
+        job = Task { _ = await task.value }
+        return await task.value
     }
 
     /// Waits for the running translation or test run, if any (tests).

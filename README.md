@@ -224,8 +224,26 @@ of about a phone's proportions:
   and the strings with a `_mac` key, which `L.s` prefers on the Mac.
 - Intel Macs are not supported: the engine and the speech runtime are built for arm64 only.
 
-`scripts/mac-smoke.sh <VoxNexusMT.app> <model.gguf> [<speech models> <zh.wav>]` runs the test sentences and a
-recording through a Debug build that is not signed (as CI does) and checks the log.
+Text in other apps can be translated without switching to the window:
+
+- **Services menu.** Select text in any app and choose Services > Translate with VoxNexus MT (in the app menu or the
+  right-click menu): a small panel opens next to the pointer with the translation, to copy or open in the window.
+  Services > Translate and Replace with VoxNexus MT puts the translation in place of the selected text. Both can get
+  a keyboard shortcut in System Settings > Keyboard > Keyboard Shortcuts > Services.
+- **Menu bar and shortcut.** The app shows an item in the menu bar and keeps running there when its window is
+  closed, with the model loaded. Option-Command-T (or the item) opens the panel; text copied in the last 30 seconds
+  is translated at once, otherwise you type. Return translates, Command-Return copies the translation and closes,
+  Escape closes. The menu bar item and the shortcut are set in Settings (Command-comma, or About > Translate in
+  other apps).
+- Picking the selected text without copying it would need the Accessibility permission, which App Store apps in the
+  sandbox do not get; so the shortcut takes the clipboard. Reading it may make macOS ask once whether the app may
+  paste from other apps.
+- The panel, the window, the Services menu and the shortcut share one model and one text: the window shows what was
+  last translated from another app. Translate and Replace alone goes straight to the engine and leaves the window's
+  text as it is.
+
+`scripts/mac-smoke.sh <VoxNexusMT.app> <model.gguf> [<speech models> <zh.wav>]` runs the test sentences, a
+recording and both Services menu entries through a Debug build that is not signed (as CI does) and checks the log.
 
 ## Privacy
 

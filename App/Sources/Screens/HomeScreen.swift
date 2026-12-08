@@ -443,7 +443,9 @@ private struct ResultCard: View {
     }
 }
 
-private struct StatusIndicator: View {
+/// The model's state next to the translation: loading, downloading, translating, listening or ready (also in the Mac
+/// app's quick translate panel).
+struct StatusIndicator: View {
     let model: TranslateModel
     @Environment(\.vox) private var c
 

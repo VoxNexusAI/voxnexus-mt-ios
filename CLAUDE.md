@@ -49,7 +49,10 @@ Read [docs/architecture.md](docs/architecture.md) first. The things that are eas
 - Mac app (VoxNexusMTMac, VoxNexusMTDownloaderMac): the same sources, bundle IDs and asset packs; Mac-only files in
   `App/macOS/`, per-platform code in `App/Sources/Platform.swift` or `#if os(iOS)`. Strings that say "phone", "Files
   app" or "Settings" need a `<key>_mac` variant (`L.s` prefers it on the Mac). Both XCFrameworks must keep their
-  macOS arm64 slice; the Mac targets build arm64 only.
+  macOS arm64 slice; the Mac targets build arm64 only. Translating in other apps (Services menu, menu bar item,
+  shortcut, quick translate panel) is in `App/Sources/Mac/` (`MacQuick`, started by the app delegate); every way in
+  shares `AppSetup.model` and goes through `TranslateModel.translateText`. The `NSMessage` names in
+  `App/macOS/Info.plist` must match the `@objc` service methods.
 - UI strings: `App/Resources/Localizable.xcstrings`, keys as in the Android app; look them up with `L.s`. After
   editing strings rerun `tools/brand/make_brand.py --serif ... --bold ...`. Never use the Song serif for user text,
   translations or language names.

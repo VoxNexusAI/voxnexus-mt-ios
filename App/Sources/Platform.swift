@@ -14,8 +14,15 @@ enum Platform {
         #else
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+        copiedChangeCount = NSPasteboard.general.changeCount
         #endif
     }
+
+    #if os(macOS)
+    /// The clipboard's change count after the app's own last copy: the quick translate shortcut does not take back a
+    /// translation the app copied.
+    static var copiedChangeCount = -1
+    #endif
 
     /// Where the user lets the app use the microphone: the app's page in Settings, or on the Mac the microphone page
     /// of System Settings.

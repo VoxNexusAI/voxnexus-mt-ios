@@ -118,6 +118,8 @@ targets:
         excludes:
           - InfoPlist.xcstrings
       - path: App/macOS/InfoPlist.xcstrings
+      # the titles of the Services menu entries declared in App/macOS/Info.plist
+      - path: App/macOS/ServicesMenu.xcstrings
       - path: App/Assets.xcassets
       - path: App/PrivacyInfo.xcprivacy
       - path: App/macOS/Info.plist
