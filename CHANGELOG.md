@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 - 2026-12-08
+## 0.1.0 - 2026-12-09
 
 - Mac: translate text in other apps. Services > Translate with VoxNexus MT shows the translation of the selected
   text in a small floating panel; Translate and Replace with VoxNexus MT puts it in place of the selection. The app
