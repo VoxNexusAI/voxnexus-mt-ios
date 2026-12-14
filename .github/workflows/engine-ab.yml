@@ -1,0 +1,91 @@
+name: Engine A/B on one runner (temporary)
+# Temporary: builds voxnexus-mt.cpp fce178f (the engine of main) and v0.1.3 with the CPU flags of the iOS build and
+# runs tools/voxnexus-mt/bench/samples.tsv through both, alternating, on the same macOS runner. Both use repetition
+# penalty 1.0, so the translations must be the same and only the speed may differ.
+on:
+  push:
+    branches: [engine-ab-0.1.3]
+permissions:
+  contents: read
+jobs:
+  ab:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Machine
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.perflevel0.physicalcpu hw.optional.arm.FEAT_DotProd \
+              hw.optional.arm.FEAT_I8MM 2>/dev/null || true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: model-cache
+        with:
+          path: build/model
+          key: model-VoxNexus-MT-0.6B-Q4_0-8e5bb02399d1
+      - name: Model (VoxNexus-MT-0.6B-Q4_0.gguf)
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv /tmp/hf && /tmp/hf/bin/pip install -q huggingface_hub
+          /tmp/hf/bin/hf download voxnexusai/VoxNexus-MT-0.6B-GGUF VoxNexus-MT-0.6B-Q4_0.gguf --local-dir build/model
+          echo "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97  build/model/VoxNexus-MT-0.6B-Q4_0.gguf" | shasum -a 256 -c
+      - name: Engines with the CPU flags of the iOS build
+        run: |
+          for v in old:fce178f30025d41a0b0ed92c00103986a1102e24 new:356d5e133bf24fa831c792bbe7996dfb415f37af; do
+            name=${v%%:*}; sha=${v#*:}
+            git init -q "build/src-$name"
+            git -C "build/src-$name" fetch -q --depth 1 https://github.com/VoxNexusAI/voxnexus-mt.cpp "$sha"
+            git -C "build/src-$name" checkout -q FETCH_HEAD
+            cmake -S Engine -B "build/$name" -DVOXNEXUS_MT_DIR="$PWD/build/src-$name" -DCMAKE_BUILD_TYPE=Release \
+                -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 >/dev/null
+            cmake --build "build/$name" --target voxnexus-mt-bench -j "$(sysctl -n hw.ncpu)" >/dev/null
+            echo "$name: $(git -C "build/src-$name" log -1 --format='%h %s')"
+          done
+      - name: Alternating runs
+        run: |
+          mkdir -p build/out
+          model=build/model/VoxNexus-MT-0.6B-Q4_0.gguf
+          samples=build/src-new/tools/voxnexus-mt/bench/samples.tsv
+          for round in 1 2 3 4; do
+            order="old new"; [ $((round % 2)) -eq 0 ] && order="new old"
+            for name in $order; do
+              for th in auto 1; do
+                args=(); [ "$th" = 1 ] && args=(-th 1 -tb 1)
+                out="build/out/$name-t$th-r$round"
+                "build/$name/bin/voxnexus-mt-bench" -m "$model" -i "$samples" -r 3 --repetition-penalty 1.0 \
+                    "${args[@]}" -o "$out.jsonl" > "$out.txt"
+                echo "round $round $name threads=$th: $(grep -E '^prefill:' "$out.txt")"
+              done
+            done
+          done
+      - name: Summary
+        run: |
+          python3 - <<'PY'
+          import glob, json, re, statistics
+          rows = {}
+          for f in sorted(glob.glob("build/out/*.txt")):
+              name, th, rnd = f.split("/")[-1][:-4].split("-")
+              t = open(f).read()
+              dec = float(re.search(r"decode: ([\d.]+) tokens/s", t)[1])
+              pre = float(re.search(r"prefill: ([\d.]+) tokens/s", t)[1])
+              tot = float(re.search(r"warm total: sum ([\d.]+) ms", t)[1])
+              rows.setdefault((th, name), []).append((dec, pre, tot))
+          for th in ("tauto", "t1"):
+              o, n = rows[(th, "old")], rows[(th, "new")]
+              for label, i in (("decode tok/s", 0), ("prefill tok/s", 1), ("warm total ms", 2)):
+                  mo = statistics.median(x[i] for x in o); mn = statistics.median(x[i] for x in n)
+                  print(f"{th:6} {label:14} old {mo:9.1f} new {mn:9.1f} ({mn / mo - 1:+.1%})  "
+                        f"old runs {[round(x[i], 1) for x in o]} new runs {[round(x[i], 1) for x in n]}")
+          def texts(f):
+              return {(r["id"], r["pass"]): r["text"] for r in map(json.loads, open(f))}
+          a, b = texts("build/out/old-tauto-r1.jsonl"), texts("build/out/new-tauto-r1.jsonl")
+          diff = sorted({k[0] for k in a if a[k] != b.get(k)})
+          print(f"translations: {len(a)} compared, ids that differ old vs new: {diff}")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: engine-ab
+          retention-days: 7
+          path: build/out/
