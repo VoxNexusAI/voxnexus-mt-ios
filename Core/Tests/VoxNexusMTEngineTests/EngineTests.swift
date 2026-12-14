@@ -23,7 +23,7 @@ final class EngineTests: XCTestCase {
         let tr = try translator()
         XCTAssertTrue(tr.languages.contains("en"))
         XCTAssertTrue(tr.languages.contains("zh-Hans"))
-        XCTAssertEqual("0.1.0", NativeEngine().version)
+        XCTAssertEqual("0.1.3", NativeEngine().version)
     }
 
     func testTranslates() async throws {

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Engine: voxnexus-mt.cpp 0.1.3 (was commit fce178f, after 0.1.0). The iPhone and Mac builds have DotProd and no
+  i8mm, so the decoder steps of the Q4_0 model now use the DotProd kernel that takes 4 blocks per pass; its results
+  are the same bit for bit. After the padded copy of the output embedding is made, its mapped pages are released,
+  which lowers the memory the app needs once the model is loaded. The repetition penalty is off by default (1.0
+  instead of 1.05), as in the published quality scores, so a few translations change.
+
 ## 0.1.0 - 2026-12-09
 
 - Mac: translate text in other apps. Services > Translate with VoxNexus MT shows the translation of the selected
